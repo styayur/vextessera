@@ -74,7 +74,7 @@ of expressly trusted Python. See [ADR 0006](adr/0006-engineering-ui-hardening.md
 
 The [release checklist](release-checklist.md) separates real native/render/installer
 evidence from contracts. The workflow refuses existing releases and requires the
-tagged merged source's CI, CodeForge and four-language CodeQL results. Experimental
+tagged merged source's CI and four-language CodeQL results. Experimental
 platforms and unsigned packages must be identified explicitly.
 
 ## v0.3 retrieval and snapshot contract

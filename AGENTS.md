@@ -36,7 +36,6 @@ npm run build
 Authoritative CI entrypoints:
 
 - `.github/workflows/ci.yml` — CI
-- `.github/workflows/codeforge-regression.yml` — CodeForge regression
 - `.github/workflows/deploy-pages.yml` — Deploy web (GitHub Pages)
 - `.github/workflows/refresh-index.yml` — Refresh provider indexes
 - `.github/workflows/release.yml` — Release Windows
@@ -49,3 +48,7 @@ Platform-specific, real-device, signing, paid-provider and Windows-native tests 
 - Do not force-push, bypass rulesets, overwrite existing releases/tags/signatures or delete audit evidence.
 - Major dependency and public-contract changes require compatibility evidence and an explicit maintainer decision.
 - Verify the exact PR head through current native CI and GitHub rulesets. The portfolio Evidence Gate and R3/R4 approval rules are retired; do not restore them.
+
+## Retired CodeForge integration
+
+CodeForge integration is retired across active repositories. Do not add CodeForge PR, main-branch or release checks, required statuses, or automation dependencies. Preserve native CI, tests, security checks, branch protection and release verification. Historical evidence and the CodeForge Engine product remain available.

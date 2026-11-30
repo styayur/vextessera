@@ -60,7 +60,7 @@ jobs:
         run: |
           $sha = git rev-parse HEAD
           $checks = gh api "repos/${{ github.repository }}/commits/$sha/check-runs" --paginate | ConvertFrom-Json
-          foreach ($name in @('Frontend (type-check + build)', 'Windows desktop compile', 'Core logic (Rust tests + clippy)', 'CodeForge regression', 'Analyze (javascript-typescript)', 'Analyze (python)', 'Analyze (rust)', 'Analyze (actions)', 'ManimGL real OpenGL render', 'Retrieval quality and TS/Rust parity', 'Runtime contracts (windows-latest)', 'Runtime contracts (ubuntu-latest)', 'Runtime contracts (macos-latest)')) {
+          foreach ($name in @('Frontend (type-check + build)', 'Windows desktop compile', 'Core logic (Rust tests + clippy)', 'Analyze (javascript-typescript)', 'Analyze (python)', 'Analyze (rust)', 'Analyze (actions)', 'ManimGL real OpenGL render', 'Retrieval quality and TS/Rust parity', 'Runtime contracts (windows-latest)', 'Runtime contracts (ubuntu-latest)', 'Runtime contracts (macos-latest)')) {
             if (-not ($checks.check_runs | Where-Object { $_.name -eq $name -and $_.conclusion -eq 'success' })) { throw "Required CI not successful: $name" }
           }
       - name: Build Windows executable and installer
