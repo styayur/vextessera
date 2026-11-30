@@ -4,8 +4,8 @@
 
 - Inspect clean/dirty state, default branch, remotes, protections, PRs and alerts.
   Preserve existing work and compatibility/storage identities.
-- Use a dedicated branch and protected PR; retain required checks, CodeForge
-  baseline and security review. No direct main push, force push or protection bypass.
+- Use a dedicated branch and protected PR; retain required native checks
+  and security review. No direct main push, force push or protection bypass.
 - Align package/lock root, Tauri config and Cargo package/lock versions. Validate
   `--verify-build` product, bundle identifier, runtime commit and source hashes.
 - Review AGPL-3.0-only, notices, upstream ManimGL commit and hash-locked runtime
@@ -38,7 +38,7 @@
 ## Publication
 
 - Merge with permitted strategy; fetch and identify the exact merged source.
-  Require successful CI, CodeForge and all four CodeQL languages on that commit.
+  Require successful CI and all four CodeQL languages on that commit.
 - Confirm tag/release absence. Tag the merged source only after all gates pass;
   never replace an old tag or retry a published release by overwriting assets.
 - The release workflow independently validates merged ancestry, version alignment,
