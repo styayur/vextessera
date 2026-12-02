@@ -1,7 +1,7 @@
 {
   "name": "vextessera",
   "private": true,
-  "version": "0.6.0-alpha.1",
+  "version": "0.6.0-alpha.2",
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
@@ -91,6 +91,7 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
     },
-    "picomatch": "4.0.7"
+    "picomatch": "4.0.7",
+    "cross-spawn": "7.1.0"
   }
 }
