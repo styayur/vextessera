@@ -1,6 +1,6 @@
 [package]
 name = "vextessera"
-version = "0.6.0-alpha.1"
+version = "0.6.0-alpha.2"
 description = "Vextessera - source-grounded STEM knowledge and ManimGL visualization"
 authors = ["Yur Stya <yurstya@gmail.com>"]
 license = "AGPL-3.0-only"
