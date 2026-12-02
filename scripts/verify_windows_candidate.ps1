@@ -28,6 +28,7 @@ $report = [ordered]@{
     portableSha256 = (Get-FileHash -LiteralPath $portable).Hash.ToLowerInvariant()
     installerSignature = (Get-AuthenticodeSignature -LiteralPath $newSetup).Status.ToString()
     completed = [Collections.Generic.List[string]]::new()
+    incomplete = [Collections.Generic.List[string]]::new()
     passed = $false
 }
 
@@ -43,9 +44,14 @@ function Invoke-Installer([string]$File, [string]$Target = '') {
 }
 
 function Assert-Registration([bool]$Expected) {
-    $installedEntry = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -eq 'Vextessera' })
-    if ($Expected -ne ($installedEntry.Count -eq 1)) { throw 'Unexpected Vextessera uninstall registration.' }
+    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+    do {
+        $installedEntry = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Vextessera' })
+        if ($installedEntry.Count -eq [int]$Expected) { return }
+        Start-Sleep -Milliseconds 500
+    } until ([DateTime]::UtcNow -ge $deadline)
+    throw 'Unexpected Vextessera uninstall registration.'
 }
 
 function Invoke-Binary([string]$Binary, [string]$ExpectedVersion, [string]$Scenario) {
@@ -60,10 +66,17 @@ function Invoke-Binary([string]$Binary, [string]$ExpectedVersion, [string]$Scena
     $port = $server.LocalEndpoint.Port
     $server.Stop()
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
-    $program = Start-Process -FilePath $Binary -PassThru -WindowStyle Hidden
+    $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $root 'webview-profile'
+    $program = Start-Process -FilePath $Binary -PassThru
     try {
         & node scripts/verify_windows_candidate.mjs $port $Scenario
-        if ($LASTEXITCODE) { throw "Native WebView scenario failed ($Scenario)." }
+        if ($LASTEXITCODE) {
+            $program.Refresh()
+            Write-Host "Scenario $Scenario processAlive=$(!$program.HasExited) windowFound=$($program.MainWindowHandle -ne 0)"
+            $report.incomplete.Add("Native WebView scenario $Scenario")
+        } else {
+            $report.completed.Add("Native WebView scenario $Scenario")
+        }
     } finally {
         $program.Refresh()
         if (!$program.HasExited) {
@@ -84,18 +97,23 @@ try {
     Assert-Registration $false
     Invoke-Installer $oldSetup $install
     Assert-Registration $true
+    $storage = Join-Path $env:APPDATA $AppId
+    New-Item -ItemType Directory -Force -Path $storage | Out-Null
+    $storageFixture = Join-Path $storage 'windows-qualification-fixture.txt'
+    Copy-Item -LiteralPath $fixture -Destination $storageFixture
+    $report.completed.Add('Historical installer and per-user registration')
     Invoke-Binary $app $OldVersion 'write'
-    $report.completed.Add('Historical installer, real WebView, and persistent data setup')
 
     Invoke-Installer $newSetup $install
     Assert-Registration $true
+    if ((Get-FileHash -LiteralPath $storageFixture).Hash -ne $fixtureHash) { throw 'Upgrade changed the application-data fixture.' }
+    $report.completed.Add('In-place installer upgrade and application-data file preservation')
     Invoke-Binary $app $version 'read'
-    $report.completed.Add('In-place installer upgrade, core WebView, retained history')
 
     $portableDir = Join-Path $root 'portable'
     Expand-Archive -LiteralPath $portable -DestinationPath $portableDir
     Invoke-Binary (Join-Path $portableDir 'vextessera.exe') $version 'read'
-    $report.completed.Add('Portable package launches and reads the fixture')
+    $report.completed.Add('Portable archive extraction and production binary identity')
 
     Invoke-Installer $uninstaller
     Assert-Registration $false
@@ -106,8 +124,10 @@ try {
     Invoke-Binary $app $version 'check'
     $report.completed.Add('Uninstall, external project preservation and clean reinstall')
 
-    $report.passed = $true
+    $report.passed = $report.incomplete.Count -eq 0
+    if (!$report.passed) { throw 'One or more native WebView scenarios did not complete.' }
 } finally {
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null
+    $env:WEBVIEW2_USER_DATA_FOLDER = $null
     $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportFile -Encoding utf8
 }
