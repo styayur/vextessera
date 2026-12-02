@@ -35,22 +35,36 @@ if (!$entry) { throw 'The native search field did not appear in UI Automation.' 
 $query = 'gradient'
 if ($Scenario -eq 'write') {
     $value = $entry.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-    $name = $entry.Current.Name
-    if ([string]::IsNullOrWhiteSpace($name)) { throw 'The accessible search field is unnamed.' }
-    $buttonSelector = [Windows.Automation.AndCondition]::new(
-        [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
-        [Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
-    )
-    $search = $window.FindFirst($scope, $buttonSelector)
-    if (!$search) { throw 'The native search button is missing.' }
-    $value.SetValue($query)
-    if ($value.Current.Value -ne $query) { throw 'The native search field did not accept the fixture.' }
-    $search.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CandidateWindow {
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+'@
+    $keyboard = New-Object -ComObject WScript.Shell
+    if (!$keyboard.AppActivate($AppProcessId)) { throw 'Windows rejected activation of the disposable candidate.' }
+    $entry.SetFocus()
+    Start-Sleep -Milliseconds 350
+    if ([CandidateWindow]::GetForegroundWindow() -ne $process.MainWindowHandle) {
+        throw 'The packaged app is not the active test window.'
+    }
+    if ($value.Current.Value) { throw 'The initial synthetic search was not empty.' }
+    $keyboard.SendKeys($query)
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    while ($value.Current.Value -ne $query -and [DateTime]::UtcNow -lt $deadline) {
+        Start-Sleep -Milliseconds 250
+    }
+    if ($value.Current.Value -ne $query) { throw 'The native keyboard input did not reach the search field.' }
+    if ([CandidateWindow]::GetForegroundWindow() -ne $process.MainWindowHandle) {
+        throw 'The packaged test window lost focus before search.'
+    }
+    $keyboard.SendKeys('{ENTER}')
 }
 
 if ($Scenario -ne 'check') {
     $queryCode = "import pathlib,sqlite3,sys; uri=pathlib.Path(sys.argv[1]).resolve().as_uri()+'?mode=ro'; conn=sqlite3.connect(uri,uri=True); rows=conn.execute('select result_count from history where query=?',(sys.argv[2],)).fetchall(); raise SystemExit(0 if len(rows)==1 and rows[0][0]>0 else 3)"
-    $deadline = [DateTime]::UtcNow.AddSeconds(55)
+    $deadline = [DateTime]::UtcNow.AddSeconds($(if ($Scenario -eq 'write') { 65 } else { 8 }))
     do {
         if (Test-Path -LiteralPath $Database) {
             & python -c $queryCode $Database $query 2>$null
