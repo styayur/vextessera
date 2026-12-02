@@ -107,6 +107,12 @@ jobs:
             $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
           } | Set-Content release-assets/SHA256SUMS.txt
+      - name: Qualify the Windows installer and portable package
+        if: inputs.candidate_only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/verify_windows_candidate.ps1 -PackageDirectory release-assets
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
         if: ${{ !inputs.candidate_only && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') }}
         with:
@@ -118,6 +124,7 @@ jobs:
           files: |
             release-assets/*
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: windows-release
           path: |
