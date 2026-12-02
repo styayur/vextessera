@@ -1,133 +1,41 @@
-name: Release Windows
+name: Disposable Windows accessibility qualification
 
 on:
-  push:
-    tags: ['v*.*.*']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag, for example v0.2.0
-        required: false
-        type: string
-      candidate_only:
-        description: Build and upload a test candidate from the selected revision
-        type: boolean
-        default: false
 
 permissions:
-  contents: write
-
-concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
-  cancel-in-progress: false
+  contents: read
+  actions: read
 
 jobs:
-  windows:
+  native:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          ref: ${{ inputs.tag || github.ref }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
         with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Refuse an existing release and verify immutable source identity
-        shell: pwsh
+          name: windows-release
+          path: candidate
+          run-id: 46897966668
+          github-token: ${{ github.token }}
+      - name: Verify exact candidate bytes and exercise native Windows lifecycle
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED_TAG: ${{ inputs.tag }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-          CANDIDATE_ONLY: ${{ inputs.candidate_only }}
-        run: |
-          $tag = $env:RELEASE_TAG
-          $head = git rev-parse HEAD
-          if ($env:CANDIDATE_ONLY -eq 'true') {
-            if ($env:REQUESTED_TAG -or $head -ne $env:GITHUB_SHA) { throw 'Candidate must match its selected revision and omit the tag' }
-            exit 0
-          }
-          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw 'Invalid release tag' }
-          $source = git rev-parse "$tag^{commit}"
-          if ($head -ne $source) { throw 'Checkout differs from the requested tag' }
-          git merge-base --is-ancestor HEAD origin/main
-          if ($LASTEXITCODE -ne 0) { throw 'Release source must be merged into main' }
-          $versions = @((Get-Content package.json | ConvertFrom-Json).version, (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version)
-          $cargoVersion = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
-          if (($versions + $cargoVersion | Where-Object { "v$_" -ne $tag }).Count) { throw 'Version sources differ from the tag' }
-          # List must succeed: auth/network errors never mean "release absent".
-          $releases = gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify release absence' }
-          if ($releases | Where-Object { $_.tag_name -eq $tag }) { throw 'Immutable release already exists; publication refused' }
-      - run: npm ci
-      - run: npm test
-      - name: Require successful CI for the tagged source
-        if: ${{ !inputs.candidate_only }}
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $sha = git rev-parse HEAD
-          $checks = gh api "repos/${{ github.repository }}/commits/$sha/check-runs" --paginate | ConvertFrom-Json
-          foreach ($name in @('Frontend (type-check + build)', 'Windows desktop compile', 'Core logic (Rust tests + clippy)', 'Analyze (javascript-typescript)', 'Analyze (python)', 'Analyze (rust)', 'Analyze (actions)', 'ManimGL real OpenGL render', 'Retrieval quality and TS/Rust parity', 'Runtime contracts (windows-latest)', 'Runtime contracts (ubuntu-latest)', 'Runtime contracts (macos-latest)')) {
-            if (-not ($checks.check_runs | Where-Object { $_.name -eq $name -and $_.conclusion -eq 'success' })) { throw "Required CI not successful: $name" }
+          $installer = Get-FileHash candidate/vextessera_0.6.0-alpha.2_x64-setup.exe
+          $portable = Get-FileHash candidate/vextessera_0.6.0-alpha.2_windows-x64.zip
+          if ($installer.Hash -ne '4b20737cdbd34355fab7c25f22b9bdde12a159992defded2abfb45a210bc5937' -or $portable.Hash -ne '4b5115a1401e97a0f524120847723fdd924bb36cc9b66e8de08402535a0cfafd') {
+              throw 'The downloaded package differs from the prior candidate.'
           }
-      - name: Build Windows executable and installer
-        run: npm run tauri build -- --bundles nsis
-      - name: Verify embedded executable identity
-        # Dispatch can check out an older immutable tag with implicit text decoding.
-        # Force UTF-8 for the tagged verifier as well as fixing current readers.
-        run: python -X utf8 scripts/verify_binary.py src-tauri/target/release/vextessera.exe
-      - name: Package portable application and checksums
-        shell: pwsh
-        env:
-          REQUESTED_TAG: ${{ inputs.tag }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-          CANDIDATE_ONLY: ${{ inputs.candidate_only }}
-        run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
-          $tag = $env:RELEASE_TAG
-          if ($env:CANDIDATE_ONLY -eq 'true') { $tag = "v$version" }
-          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Tag must use a semantic version: $tag" }
-          if ($tag -ne "v$version") { throw 'Tag and package version do not match' }
-          if ($env:CANDIDATE_ONLY -ne 'true') {
-            git describe --exact-match --tags HEAD
-            if ($LASTEXITCODE) { throw 'Source must have an exact tag' }
-          } else {
-            $head = git rev-parse HEAD
-            $signature = Get-AuthenticodeSignature src-tauri/target/release/vextessera.exe
-            "Source: $head`nBinary signature status: $($signature.Status)" | Set-Content -LiteralPath candidate-provenance.txt
-          }
-          New-Item -ItemType Directory release-assets
-          Compress-Archive -Path src-tauri/target/release/vextessera.exe,README.md,README.zh-CN.md,LICENSE,THIRD_PARTY_NOTICES.md,licenses,docs -DestinationPath "release-assets/vextessera_${version}_windows-x64.zip"
-          Copy-Item src-tauri/target/release/bundle/nsis/*.exe "release-assets/vextessera_${version}_x64-setup.exe"
-          Get-ChildItem release-assets -File | Sort-Object Name | ForEach-Object {
-            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($_.Name)"
-          } | Set-Content release-assets/SHA256SUMS.txt
-      - name: Qualify the Windows installer and portable package
-        if: inputs.candidate_only
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/verify_windows_candidate.ps1 -PackageDirectory release-assets
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
-        if: ${{ !inputs.candidate_only && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') }}
-        with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          generate_release_notes: true
-          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
-          fail_on_unmatched_files: true
-          overwrite_files: false
-          files: |
-            release-assets/*
+          Get-AuthenticodeSignature -LiteralPath $installer.Path | Select-Object Status
+          ./scripts/verify_windows_candidate.ps1 -PackageDirectory (Resolve-Path candidate).Path
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: windows-release
-          path: |
-            release-assets/*
-            candidate-provenance.txt
-          if-no-files-found: error
+          name: windows-uia-lifecycle
+          path: candidate/windows-lifecycle.json
