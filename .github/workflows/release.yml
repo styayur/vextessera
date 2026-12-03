@@ -20,7 +20,7 @@ jobs:
         with:
           name: windows-release
           path: candidate
-          run-id: 46897966668
+          run-id: 47029034863
           github-token: ${{ github.token }}
       - name: Verify exact candidate bytes and exercise native Windows lifecycle
         env:
@@ -29,8 +29,8 @@ jobs:
         run: |
           $installer = Get-FileHash candidate/release-assets/vextessera_0.6.0-alpha.2_x64-setup.exe
           $portable = Get-FileHash candidate/release-assets/vextessera_0.6.0-alpha.2_windows-x64.zip
-          if ($installer.Hash -ne '4b20737cdbd34355fab7c25f22b9bdde12a159992defded2abfb45a210bc5937' -or $portable.Hash -ne '4b5115a1401e97a0f524120847723fdd924bb36cc9b66e8de08402535a0cfafd') {
-              throw 'The downloaded package differs from the prior candidate.'
+          if ($installer.Hash -ne '543d23f789f966a35fb64622c05dd8623809bba913341c94be94b256648357ef' -or $portable.Hash -ne 'ab1b5c1b388bff72738698fe8ab43a910d9589c3dfb367607116a72d33136f37') {
+              throw 'The downloaded package differs from the published Alpha.2 release.'
           }
           Get-AuthenticodeSignature -LiteralPath $installer.Path | Select-Object Status
           ./scripts/verify_windows_candidate.ps1 -PackageDirectory (Resolve-Path candidate/release-assets).Path
