@@ -14,8 +14,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
@@ -23,18 +22,27 @@ concurrency:
 
 jobs:
   windows:
+    if: inputs.candidate_only || startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      source: ${{ steps.package.outputs.source }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # originally v4, v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # originally v4, v4.4.0
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
       - name: Refuse an existing release and verify immutable source identity
         shell: pwsh
         env:
@@ -50,7 +58,7 @@ jobs:
             exit 0
           }
           if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw 'Invalid release tag' }
-          $source = git rev-parse "$tag^{commit}"
+          $source = git rev-parse "refs/tags/$tag^{commit}"
           if ($head -ne $source) { throw 'Checkout differs from the requested tag' }
           git merge-base --is-ancestor HEAD origin/main
           if ($LASTEXITCODE -ne 0) { throw 'Release source must be merged into main' }
@@ -81,6 +89,7 @@ jobs:
         # Force UTF-8 for the tagged verifier as well as fixing current readers.
         run: python -X utf8 scripts/verify_binary.py src-tauri/target/release/vextessera.exe
       - name: Package portable application and checksums
+        id: package
         shell: pwsh
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
@@ -107,14 +116,88 @@ jobs:
             $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
           } | Set-Content release-assets/SHA256SUMS.txt
+
+          $source = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the package source' }
+          [ordered]@{
+            repository = $env:GITHUB_REPOSITORY
+            source = $source
+            tag = $tag
+            runId = $env:GITHUB_RUN_ID
+            attempt = $env:GITHUB_RUN_ATTEMPT
+          } | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM release-identity.json
+          "source=$source" >> $env:GITHUB_OUTPUT
       - name: Qualify the Windows installer and portable package
         if: inputs.candidate_only
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/verify_windows_candidate.ps1 -PackageDirectory release-assets
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
+        if: always()
+        with:
+          name: ${{ inputs.candidate_only && 'windows-release' || format('qualified-release-{0}', github.run_attempt) }}
+          path: |
+            release-assets/*
+            candidate-provenance.txt
+            release-identity.json
+          if-no-files-found: error
+
+  publish:
+    needs: windows
+    if: ${{ !inputs.candidate_only && (startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch')) }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # originally v7, v7.0.0
+        with:
+          name: qualified-release-${{ github.run_attempt }}
+          path: handoff
+      - name: Verify the same-run asset handoff
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SOURCE: ${{ needs.windows.outputs.source }}
+          EXPECTED_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:EXPECTED_TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$' -or
+              $env:EXPECTED_SOURCE -notmatch '^[0-9a-f]{40}$') { throw 'Invalid release identity' }
+          $identity = Get-Content handoff/release-identity.json -Raw | ConvertFrom-Json
+          if ($identity.repository -cne $env:GITHUB_REPOSITORY -or
+              $identity.runId -cne $env:GITHUB_RUN_ID -or
+              $identity.attempt -cne $env:GITHUB_RUN_ATTEMPT -or
+              $identity.tag -cne $tag -or $identity.source -cne $env:EXPECTED_SOURCE) {
+            throw 'Package provenance does not match this release job'
+          }
+          $ref = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Release tag is unavailable' }
+          for ($depth = 0; $ref.type -eq 'tag' -and $depth -lt 4; $depth++) {
+            $ref = gh api "repos/$env:GITHUB_REPOSITORY/git/tags/$($ref.sha)" --jq '.object' | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'Annotated release tag is unavailable' }
+          }
+          if ($ref.type -ne 'commit' -or $ref.sha -cne $env:EXPECTED_SOURCE) { throw 'Release tag moved' }
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name'
+          if ($LASTEXITCODE -ne 0 -or $tag -cin $existing) { throw 'Release already exists or could not be checked' }
+          $version = $tag.Substring(1)
+          $expected = @("vextessera_$($version)_windows-x64.zip", "vextessera_$($version)_x64-setup.exe")
+          $actual = @(Get-ChildItem handoff/release-assets -Name)
+          $checksums = @(Get-Content handoff/release-assets/SHA256SUMS.txt)
+          if (@(Compare-Object ($expected + 'SHA256SUMS.txt') $actual -CaseSensitive).Count -or
+              $checksums.Count -ne $expected.Count) { throw 'Unexpected release asset inventory' }
+          $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+          foreach ($entry in $checksums) {
+            if ($entry -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9._-]+)$') { throw 'Invalid checksum entry' }
+            $checksum = $Matches[1]
+            $name = $Matches[2]
+            if ($name -cnotin $expected -or -not $seen.Add($name)) { throw 'Unexpected or repeated asset' }
+            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath ("handoff/release-assets/" + $name)).Hash
+            if ($digest.ToLowerInvariant() -cne $checksum) { throw "Hash mismatch for $name" }
+          }
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
-        if: ${{ !inputs.candidate_only && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') }}
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
@@ -122,12 +205,4 @@ jobs:
           fail_on_unmatched_files: true
           overwrite_files: false
           files: |
-            release-assets/*
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: windows-release
-          path: |
-            release-assets/*
-            candidate-provenance.txt
-          if-no-files-found: error
+            handoff/release-assets/*
