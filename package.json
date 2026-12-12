@@ -92,6 +92,6 @@
       "minimatch": "^11.0.1"
     },
     "picomatch": "4.0.7",
-    "cross-spawn": "7.1.0"
+    "cross-spawn": "7.1.1"
   }
 }
