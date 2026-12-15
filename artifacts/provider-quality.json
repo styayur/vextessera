@@ -13,7 +13,7 @@
     },
     "baseline": "artifacts/index-before",
     "previous_count": 903,
-    "updated_at": "2026-11-23"
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "falstad",
@@ -29,7 +29,7 @@
     },
     "baseline": "artifacts/index-before",
     "previous_count": 85,
-    "updated_at": "2026-11-23"
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "phet",
@@ -44,8 +44,8 @@
       "unspecified": 128
     },
     "baseline": "artifacts/index-before",
-    "previous_count": 127,
-    "updated_at": "2026-11-23"
+    "previous_count": 128,
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "betterexplained",
@@ -61,23 +61,23 @@
     },
     "baseline": "artifacts/index-before",
     "previous_count": 144,
-    "updated_at": "2026-11-23"
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "physicsfundamentals",
-    "entry_count": 171,
+    "entry_count": 177,
     "description_coverage": 1,
     "tags_coverage": 1,
-    "semantic_concept_coverage": 0.9181286549707602,
-    "subject_coverage": 0.9181286549707602,
+    "semantic_concept_coverage": 0.9209039548022598,
+    "subject_coverage": 0.9209039548022598,
     "language_coverage": 1,
     "thumbnail_coverage": 0,
     "description_sources": {
-      "unspecified": 171
+      "unspecified": 177
     },
     "baseline": "artifacts/index-before",
-    "previous_count": 170,
-    "updated_at": "2026-11-23"
+    "previous_count": 171,
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "physicstuff",
@@ -93,7 +93,7 @@
     },
     "baseline": "artifacts/index-before",
     "previous_count": 56,
-    "updated_at": "2026-11-23"
+    "updated_at": "2026-12-15"
   },
   {
     "provider": "maotian",
@@ -109,6 +109,6 @@
     },
     "baseline": "artifacts/index-before",
     "previous_count": 93,
-    "updated_at": "2026-11-23"
+    "updated_at": "2026-12-15"
   }
 ]
