@@ -3,20 +3,22 @@ on:
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 concurrency:
   group: refresh-provider-indexes
   cancel-in-progress: false
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # originally v4, v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # originally v4, v4.4.0
         with:
           node-version: 22
@@ -55,10 +57,54 @@ jobs:
           cargo clippy --locked --no-default-features --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
           npm run ontology:audit
           node scripts/refresh_pr_body.mjs
+      - name: Stage the verified data files for the PR job
+        run: |
+          mkdir -p refresh-output/public/index refresh-output/artifacts
+          cp public/index/*.json refresh-output/public/index/
+          cp artifacts/{refresh-pr.md,provider-quality.json,retrieval-benchmark-summary.json,ontology-statistics.json} refresh-output/artifacts/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-index-refresh-${{ github.run_attempt }}
+          path: refresh-output/
+          if-no-files-found: error
+      - name: Retain diagnostics including failed refreshes
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
+        with:
+          name: index-refresh-audit
+          path: artifacts/
+          retention-days: 30
+
+  open-pr:
+    if: github.ref == 'refs/heads/main'
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Require the validated revision to still be main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: verified-index-refresh-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/index-refresh
+      - name: Copy only the validated data and PR description
+        env:
+          OUTPUT: ${{ runner.temp }}/index-refresh
+        run: |
+          mkdir -p artifacts
+          cp "$OUTPUT"/public/index/*.json public/index/
+          cp "$OUTPUT"/artifacts/{refresh-pr.md,provider-quality.json,retrieval-benchmark-summary.json,ontology-statistics.json} artifacts/
       - name: Open or update refresh PR only after every gate succeeds
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.INDEX_REFRESH_TOKEN || github.token }}
+          token: ${{ github.token }}
           branch: chore/refresh-provider-indexes
           delete-branch: true
           commit-message: 'chore(index): refresh provider indexes'
@@ -69,10 +115,3 @@ jobs:
             artifacts/provider-quality.json
             artifacts/retrieval-benchmark-summary.json
             artifacts/ontology-statistics.json
-      - name: Retain diagnostics including failed refreshes
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
-        with:
-          name: index-refresh-audit
-          path: artifacts/
-          retention-days: 30
