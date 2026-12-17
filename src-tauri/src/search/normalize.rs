@@ -136,7 +136,7 @@ fn add(
         return;
     }
     let key = (id.unwrap_or_default().to_string(), text.clone());
-    if out.get(&key).map_or(true, |v| v.weight < weight) {
+    if out.get(&key).is_none_or(|v| v.weight < weight) {
         let tier = match kind {
             "related" | "prerequisite" => "exploratory",
             "synonym" | "alternate" => "equivalent",
