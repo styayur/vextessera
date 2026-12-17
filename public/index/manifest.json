@@ -5,10 +5,10 @@
     "homepage": "https://mathinsight.org/",
     "experimental": false,
     "count": 903,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "mathinsight.json",
     "schema_version": 2,
-    "content_hash": "951bc0c4e95bd3bbb846750f53c0c282aac5b15d23361ee677d65351d9f204f2"
+    "content_hash": "0d95ba443db69857c351e1b0cb67919819c8c0a476f8bdab4aee9fb7eb053586"
   },
   {
     "id": "falstad",
@@ -16,10 +16,10 @@
     "homepage": "https://falstad.com/mathphysics.html",
     "experimental": false,
     "count": 85,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "falstad.json",
     "schema_version": 2,
-    "content_hash": "f1c3b35a5144b3efef0482bb2ce3733283dc021eb6c55c93adc9710ac8fdb78a"
+    "content_hash": "86c3d5811f384d9c5699ae85142c1c1ebc6b0738ec375ef7d77e4f8d151c149c"
   },
   {
     "id": "phet",
@@ -27,10 +27,10 @@
     "homepage": "https://phet.colorado.edu/",
     "experimental": false,
     "count": 128,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "phet.json",
     "schema_version": 2,
-    "content_hash": "65d8c8501baa83a1350e55bdb1c81dae1f06ecfd0c3b7c79e762fe606d01f9f3"
+    "content_hash": "505a48cc10393fc44be6ff56eee5ec9e8cc6e28c2328bd8eff7c5f14962d130f"
   },
   {
     "id": "betterexplained",
@@ -38,21 +38,21 @@
     "homepage": "https://betterexplained.com/",
     "experimental": false,
     "count": 144,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "betterexplained.json",
     "schema_version": 2,
-    "content_hash": "f5aea3ae9a8d62285c2f39f392f04429630f4680a67617d704e5392e52539217"
+    "content_hash": "f52568f99601c95382802d7521e87d082ebe8773cf23eab935101c3a677611c7"
   },
   {
     "id": "physicsfundamentals",
     "name": "Physics Fundamentals",
     "homepage": "https://physicsfundamentalsinfo.com/labs/",
     "experimental": false,
-    "count": 171,
-    "updated_at": "2026-11-23",
+    "count": 177,
+    "updated_at": "2026-12-15",
     "file": "physicsfundamentals.json",
     "schema_version": 2,
-    "content_hash": "490d338d73428374033a7f18b1e4a17bc08759e3f52bb766c9f2dfe7f0d20b3a"
+    "content_hash": "a2bf929da921efd92a04c3e0ce75ae01686898bb450f3069917e40e47a759711"
   },
   {
     "id": "physicstuff",
@@ -60,10 +60,10 @@
     "homepage": "https://physicstuff.com/lab",
     "experimental": true,
     "count": 56,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "physicstuff.json",
     "schema_version": 2,
-    "content_hash": "645a68191fff940a5744fcee715408dc727bfb2232dd94fb39a19ec00a47cfd4"
+    "content_hash": "be72e461e3c675d0d0299998df32bc66d08443a9813a8e92a3c56686c8a174d4"
   },
   {
     "id": "maotian",
@@ -71,9 +71,9 @@
     "homepage": "https://maotian.nomaki.jp/",
     "experimental": true,
     "count": 93,
-    "updated_at": "2026-11-23",
+    "updated_at": "2026-12-15",
     "file": "maotian.json",
     "schema_version": 2,
-    "content_hash": "84a39aec461fc9832208d02336787d6a23595d3e45a1e01c96c86ca35b18b017"
+    "content_hash": "9256ab332f6e3bc59c453ef041333c2bd49bb682a92da59c60682f6838637f2b"
   }
 ]
