@@ -8,7 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/styayur/vextessera?include_prereleases)](https://github.com/styayur/vextessera/releases)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-**Alpha。** 当前预发布版本为 **[v0.6.0-alpha.1](https://github.com/styayur/vextessera/releases/tag/v0.6.0-alpha.1)**。Windows 安装器、便携包及公开下载的 SHA-256 已实际核验；[发布审计](docs/audits/vextessera/publication.md)记录源码／流程提交、检查、资产、Pages 和剩余限制。历史 v0.5.0-alpha.1、v0.5.0-alpha.2 和 v0.2.0 保留原名称及字节。Windows x64 是主要验证目标，Linux/macOS 仍为实验状态。
+**Alpha** · [Windows x64 0.6.0-alpha.3](https://github.com/styayur/vextessera/releases/tag/v0.6.0-alpha.3) · Linux/macOS 仍为实验平台。
 
 ![Vextessera 来源与数学模型阅读区实际截图](docs/vextessera/model-reader-zh.png)
 
@@ -32,28 +32,9 @@ ManimGL 创作室提供普通多文件 Python 项目、五类模板、CodeMirror
 
 可打开[已渲染振子示例](https://styayur.github.io/vextessera/?route=studio&example=oscillator)。分享包导入导出在本地完成，不上传文件，也不自动生成永久公开网址。
 
-## 核心架构
-
-```mermaid
-flowchart LR
-  O[权威概念本体] --> Q[查询与资源发现]
-  O --> L[学习配置 / Workbench]
-  L --> J[数值场景 / JSXGraph]
-  O --> M[可选场景元数据]
-  M --> S[ManimGL 创作室 / CodeMirror]
-  S --> T[Tauri 受限 IPC / 任务管理]
-  T --> R[托管 Python / 锁定的 ManimGL 进程]
-  R --> N[独立 OpenGL 窗口]
-  R --> V[视频 / 静帧]
-  V --> Z[清单与 SHA-256 ZIP]
-  Z --> W[静态播放器 / 转义源码]
-```
-
-两套引擎保持独立，现有 Concept ID 是身份权威，场景元数据不静默生成新概念。外部窗口无应用 IPC 或渲染媒体协议权限。参见[架构](docs/architecture.md)、[ADR](docs/adr/0005-panostem-manimgl.md)和[验收计划](docs/panostem-plan.md)。
-
 ## 安装与使用
 
-从 [Releases](https://github.com/styayur/vextessera/releases) 下载实际存在的 Windows 安装器或便携 ZIP，运行前对照该版本的 [SHA256SUMS.txt](https://github.com/styayur/vextessera/releases/download/v0.6.0-alpha.1/SHA256SUMS.txt) 核查完整 SHA-256。资产命名为 `vextessera_<version>_x64-setup.exe` 和 `vextessera_<version>_windows-x64.zip`。便携包需完整解压。桌面版需要 WebView2；安装器按其配置处理缺失运行时，便携版需要已有运行时。安装包未进行代码签名。
+从 [Releases](https://github.com/styayur/vextessera/releases) 下载实际存在的 Windows 安装器或便携 ZIP，运行前对照该版本的 [SHA256SUMS.txt](https://github.com/styayur/vextessera/releases/download/v0.6.0-alpha.3/SHA256SUMS.txt) 核查完整 SHA-256。资产命名为 `vextessera_<version>_x64-setup.exe` 和 `vextessera_<version>_windows-x64.zip`。便携包需完整解压。桌面版需要 WebView2；安装器按其配置处理缺失运行时，便携版需要已有运行时。安装包未进行代码签名。
 
 Windows 11 x64 是主要渲染与构建目标；Linux/macOS 为实验状态，不宣称提供正式原生发布。在 **ManimGL 创作室**授权**安装 / 修复运行时**，再**检查环境**。安装器管理 CPython **3.11.14**、uv **0.13.5** 和 ManimGL 上游 **v1.7.2** 的不可变提交 `f427fc67df75513be0cd3f3329e327a9a19401c3`。该 tag 的包元数据与启动横幅显示 1.7.1，应以源码提交识别运行时。依赖带哈希锁定。
 
@@ -64,37 +45,6 @@ Windows 11 x64 是主要渲染与构建目标；Linux/macOS 为实验状态，�
 本机没有可用的一次性虚拟机或独立 Windows 配置文件运行环境，完整安装升级生命周期尚未验证。跨历史产品名安装请遵循[先卸载后安装流程](docs/migration-vextessera.md)，保留应用数据和外部项目。运行采用规范的路径/哈希清单，先验证捕获的本地项目树再启动引擎；分享源码也与该次渲染清单核对。捕获目录仍可能含有私有项目内容，不会自动加入分享包。
 
 [设计系统](docs/design-system.md)说明共享令牌和[真实改版前后截图](docs/ui-alpha2/README.md)；[发布检查表](docs/release-checklist.md)记录源码门禁、签名策略与发布后验证。规范 Web 地址为 https://styayur.github.io/vextessera/；历史 Pages 路径返回 404，并不重定向。
-
-## 本地开发与验证
-
-需要 Node.js **22.12+**、npm 和稳定版 Rust。桌面构建还需要 Tauri 平台依赖、Windows C++ 工具/SDK 与 WebView2；参见 [Tauri 前置条件](https://v2.tauri.app/start/prerequisites/)。
-
-```sh
-git clone https://github.com/styayur/vextessera.git
-cd vextessera
-npm ci
-npm run dev                  # 浏览器开发，端口 1420
-npm run tauri -- dev         # 原生桌面
-npm run build               # 桌面前端
-npm run build:web           # 静态 /vextessera/ 部署
-npm run tauri -- build --bundles nsis
-```
-
-静态预览：`npm run preview -- --mode web`，打开 `http://localhost:4173/vextessera/`。`VEXTESSERA_BASE`（仍兼容旧 `PANOSTEM_BASE`） 可覆盖静态路径；开发/Tauri 使用 `/`。Pages 工作流按仓库名生成部署路径。
-
-```sh
-npm run lint                # 新增 Studio TypeScript/React 代码
-npm test                    # 检索、数学、状态机、Workbench 与分享契约
-npx playwright install chromium
-npm run test:web
-npm run test:web:build
-python -m unittest discover -s tests/runtime -v
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo test --manifest-path src-tauri/Cargo.toml --no-default-features
-cargo clippy --manifest-path src-tauri/Cargo.toml --no-default-features --all-targets -- -D warnings
-```
-
-真实验证：`<runtime-python> scripts/runtime_smoke.py --runtime-root <runtime-directory>`，实际渲染并解码五类场景，包括三维与多文件自定义类/updater。Linux CI 使用 Xvfb/Mesa，Windows/Linux/macOS 执行运行时契约。`npm run test:desktop` 需要[功能审计](docs/functional-audit.md)规定的独立配置。浏览器固定响应验证应用行为，不代表第三方服务在线。真实 OpenGL 验证与模拟/契约测试分别记录。
 
 ## 项目与分享格式
 
@@ -117,30 +67,7 @@ Vextessera 替换原 STEM Visual Explorer 公开名称，Tauri 标识和旧存�
 应用源码保持 [AGPL-3.0-only](LICENSE)。ManimGL 与 CodeMirror 使用 MIT，下载的 Python/原生依赖保留各自许可。实际清单与声明文本位于 `licenses/`，摘要见[第三方声明](THIRD_PARTY_NOTICES.md)。应用许可不会自动决定用户场景、视频、教材或外部素材的权利。
 
 后续工作包括更多原生平台验证、更强的操作系统隔离、编辑工具与来源/索引维护。请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，通过 [Issues](https://github.com/styayur/vextessera/issues) 提供可复现问题；漏洞走私密渠道。发布遵循受保护 PR、真实成功检查、实际二进制和逐资产校验。
-## 知识来源、数学模型与批处理
 
-知识工作区可以在本机读取科学文档，查看来源位置、公式、权威概念关联和待审阅状态，
-不会运行文档代码或上传正文。可复现的来源普查、经过验证的数学场景和断点批处理台账
-见[知识可视化管线说明](docs/knowledge-pipeline.md)。
+[架构](docs/architecture.md) · [知识管线](docs/knowledge-pipeline.md) · [来源及许可](docs/audits/vextessera/sources.md)
 
-本阶段不宣称全量语料已完成可视化。实际发布状态以版本页及发布审计为准。
-实际数量及限制见[机器可读来源报告](docs/audits/vextessera/source-census.json)。
-
-十四个可追溯模型提供公式、单位、假设和独立验证结果。Web 可播放六个已完成许可核对的自制场景并下载普通源码分享包；十四个模板均可在桌面创作室中创建项目，运行前仍须信任具体版本。
-
-本轮逐项分类覆盖 **22 个来源、18,402 个文件／资源、13,977 个知识单元**。
-十四个独立场景形成十六个验证关联，仍有 **5,765** 个单元需要建模、
-**8,196** 个需要审阅，已发现单元的未处理数为零。这不表示所有资源都已生成视频，
-也不证明网站所有未链接页面均已发现。详见[逐来源清单](docs/audits/vextessera/sources.md)。
-十五个原始 Git 来源中十二个本地克隆通过核对，三个不可用来源保留原身份。
-七网站静态快照现有 1,555 项。
-
-模型记录定义域、单位、公式、参数、假设、初边值条件和不变量，并通过符号、解析、
-独立数值参考或收敛测试验证。梁模型来自一个精确 PDF 页／行的人工复核，
-不代表通用 PDF 解析；PID 的对象和控制律明确为应用自行定义。批处理支持筛选、
-内容哈希、并发限制、断点、重试与取消。`releaseReady:false` 指全语料可视化仍未完成。
-
-公开媒体仅含六个完成许可核对的自制场景，不含第三方正文、图片或私人索引。
-PhET 常规 HTML 仿真采用 CC BY-NC 4.0；其他 NC/SA、教材扫描件和许可不明确内容
-保留外部引用或本地使用模式。更名沿 **STEM Visual Explorer → Panostem → Vextessera**
-保留应用 ID、SQLite、浏览器键及原项目／分享格式，见[迁移说明](docs/migration-vextessera.md)。
+语料可视化尚未完成。公开媒体不含私人语料或第三方正文及图片。PhET 常规 HTML 仿真采用 CC BY-NC 4.0，其他 NC/SA 或许可不明内容仅作外部引用或本地使用。
