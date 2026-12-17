@@ -33,6 +33,11 @@ assert len(packages) == 1 and packages[0]['version'] == '0.18.5'
 assert 'source' not in packages[0] and 'checksum' not in packages[0], 'local path package identity'
 inventory = json.loads((root / 'licenses/rust-build-inventory.json').read_text())
 notices = [p for p in inventory if p['name'] == 'glib']
-assert len(notices) == 1 and notices[0]['source'] is None and notices[0]['license'] == 'MIT'
+assert len(notices) == 1 and notices[0]['license'] == 'MIT'
+assert notices[0]['source'] == 'registry+https://github.com/rust-lang/crates.io-index'
+assert notices[0]['version'] == '0.22.11' and set(notices[0]['texts']) == {'COPYRIGHT', 'LICENSE'}
+notices = json.loads((root / 'licenses/glib-backport-inventory.json').read_text())
+assert len(notices) == 1 and notices[0]['name'] == 'glib'
+assert notices[0]['source'] is None and notices[0]['license'] == 'MIT'
 assert notices[0]['version'] == '0.18.5' and set(notices[0]['texts']) == {'COPYRIGHT', 'LICENSE'}
 sys.stdout.write('Verified GTK3-compatible GLib source backport: ' + binding['upstreamFix'] + '\n')
