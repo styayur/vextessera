@@ -1,4 +1,4 @@
-import { favorites, historyEntries } from "./webStorage";
+import { favorites, historyEntries, type FavoriteWindow } from "./webStorage";
 import { diagnose } from "./searchDiagnostics";
 // Platform layer: the same API is backed either by the Tauri Rust backend
 // (desktop app) or by the static-index web backend (GitHub Pages build).
@@ -90,6 +90,16 @@ export async function saveSettings(settings: Settings): Promise<void> {
     return;
   }
   return invoke("save_settings", { settings });
+}
+
+export async function favoriteWindow(): Promise<FavoriteWindow> {
+  if (IS_TAURI) {
+    const rows = await listFavorites();
+    return { rows, ids: rows.map(f => f.result.id), sources: new Map(rows.map(f => [f.result.source_id, f.result.source_name])) };
+  }
+  let page!: FavoriteWindow;
+  await favorites(FAVORITES_KEY, isSearchResult, undefined, result => { page = result; });
+  return page;
 }
 
 export async function listFavorites(): Promise<Favorite[]> {
