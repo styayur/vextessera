@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-alpha.4 (candidate)
+
+Read the first 32 web favorites through ordered indexes and coordinate library changes across tabs. Verify migration before activation. Coalesce pending workspace edits and preserve a conflicting local draft. Isolate Windows upgrade automation from packaged builds.
 
 Migrate web favorites, history and notes to IndexedDB. Preserve desktop persistence, workbench sessions and existing interchange formats.
 

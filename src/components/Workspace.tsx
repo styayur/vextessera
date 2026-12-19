@@ -1,5 +1,5 @@
 import { workspaceNote } from "../lib/webStorage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Maximize2, RotateCw } from "lucide-react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import * as cmd from "../lib/commands";
@@ -16,6 +16,9 @@ export default function Workspace() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const committed = useRef("");
+  const queued = useRef<string | undefined>(undefined);
+  const writing = useRef(false);
   const [pending, setPending] = useState(0);
   const [reload, setReload] = useState(0);
 
@@ -37,7 +40,7 @@ export default function Workspace() {
           const value = cmd.IS_TAURI
             ? localStorage.getItem(notesKey(items)) ?? localStorage.getItem("sve-workspace-notes") ?? ""
             : await workspaceNote(notesKey(items));
-          if (mounted) { setNotes(value); setReady(true); }
+          if (mounted) { committed.current = value; setNotes(value); setReady(true); }
         }
       } catch (e) { if (mounted) setError(String(e)); }
 
@@ -46,6 +49,30 @@ export default function Workspace() {
       mounted = false;
     };
   }, []);
+
+  async function saveNote(value: string) {
+    queued.current = value;
+    if (writing.current) return;
+    writing.current = true;
+    setPending(1);
+    try {
+      while (queued.current !== undefined) {
+        const next: string = queued.current;
+        queued.current = undefined;
+        await workspaceNote(notesKey(urls), next, committed.current);
+        committed.current = next;
+      }
+      setPending(0);
+    } catch (err) {
+      setError(String(err));
+    } finally { writing.current = false; }
+  }
+  useEffect(() => {
+    if (!pending) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending]);
 
   const gridClass = urls.length <= 1 ? "grid-cols-1 grid-rows-1" : urls.length <= 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-2 grid-rows-2";
 
@@ -103,9 +130,7 @@ export default function Workspace() {
             if (cmd.IS_TAURI) {
               try { localStorage.setItem(notesKey(urls), value); } catch (err) { setError(String(err)); }
             } else {
-              setPending(count => count + 1);
-              void workspaceNote(notesKey(urls), value).catch(err => setError(String(err)))
-                .finally(() => setPending(count => count - 1));
+              void saveNote(value);
             }
           }}
           placeholder={t("workspace.notes")}
