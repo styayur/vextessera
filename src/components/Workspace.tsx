@@ -1,3 +1,4 @@
+import { workspaceNote } from "../lib/webStorage";
 import { useEffect, useState } from "react";
 import { ExternalLink, Maximize2, RotateCw } from "lucide-react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -15,6 +16,7 @@ export default function Workspace() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [pending, setPending] = useState(0);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -32,11 +34,13 @@ export default function Workspace() {
         if (mounted) {
           setUrls(items);
           setResources(metadata);
-          try { setNotes(localStorage.getItem(notesKey(items)) ?? localStorage.getItem("sve-workspace-notes") ?? ""); }
-          catch (e) { setError(String(e)); }
+          const value = cmd.IS_TAURI
+            ? localStorage.getItem(notesKey(items)) ?? localStorage.getItem("sve-workspace-notes") ?? ""
+            : await workspaceNote(notesKey(items));
+          if (mounted) { setNotes(value); setReady(true); }
         }
       } catch (e) { if (mounted) setError(String(e)); }
-      finally { if (mounted) setReady(true); }
+
     })();
     return () => {
       mounted = false;
@@ -92,10 +96,17 @@ export default function Workspace() {
         <textarea
           value={notes}
           disabled={!ready}
+          aria-busy={pending > 0}
           aria-label={t("workspace.notes")}
           onChange={(e) => {
             const value = e.target.value; setNotes(value);
-            try { localStorage.setItem(notesKey(urls), value); } catch (err) { setError(String(err)); }
+            if (cmd.IS_TAURI) {
+              try { localStorage.setItem(notesKey(urls), value); } catch (err) { setError(String(err)); }
+            } else {
+              setPending(count => count + 1);
+              void workspaceNote(notesKey(urls), value).catch(err => setError(String(err)))
+                .finally(() => setPending(count => count - 1));
+            }
           }}
           placeholder={t("workspace.notes")}
           className="h-20 w-full resize-none rounded bg-subtle p-2 text-[12px] text-ink outline-none placeholder:text-muted"

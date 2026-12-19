@@ -25,6 +25,53 @@ try {
   }
   browser = await chromium.launch({ headless: true, ...(process.env.SVE_CHROMIUM ? { executablePath: process.env.SVE_CHROMIUM } : {}) });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const isolated = await browser.newContext();
+  const probe = await isolated.newPage();
+  await probe.goto(new URL("src/lib/webStorage.ts", base).href);
+  const metrics = await probe.evaluate(async () => {
+    const cmd = await import("/src/lib/commands.ts");
+    const { workspaceNote } = await import("/src/lib/webStorage.ts");
+    const rows = Array.from({ length: 5000 }, (_, i) => ({
+      result: { id: String(i), source_id: "fixture", source_name: "Fixture", title: "Sample",
+        description: "x".repeat(550), url: "https://example.org/" + i, result_type: "page", tags: [] }, created_at: i,
+    }));
+    const raw = JSON.stringify(rows);
+    localStorage.setItem("sve.favorites", raw);
+    localStorage.setItem("sve.history", '[{"id":1,"query":"old","result_count":2,"created_at":3}]');
+    localStorage.setItem("sve-workspace-notes", "legacy");
+    localStorage.setItem("other-app", "untouched");
+    const start = performance.now();
+    const migrated = await cmd.listFavorites();
+    const init = performance.now() - start;
+    if (JSON.stringify(migrated) !== raw) throw Error("Migration mismatch");
+    const t = performance.now();
+    await cmd.addFavorite({ ...rows[0].result, id: "next" });
+    const write = performance.now() - t;
+    const readStart = performance.now();
+    const updated = await cmd.listFavorites();
+    const read = performance.now() - readStart;
+    if (updated[0].result.id !== "next" || updated.length !== 5001) throw Error("Wrong favorite order");
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); };
+    let failed = false;
+    try { await cmd.removeFavorite("next"); } catch (e) { failed = String(e).includes("full"); }
+    finally { IDBObjectStore.prototype.put = put; }
+    if (!failed || (await cmd.listFavorites()).length !== 5001) throw Error("Partial remove");
+    await Promise.all([cmd.addHistory("one", 1), cmd.addHistory("two", 1)]);
+    if ((await cmd.listHistory()).length !== 3) throw Error("Lost history");
+    await cmd.clearHistory();
+    if ((await cmd.listHistory()).length !== 0) throw Error("History resurrected");
+    if (await workspaceNote("sve-workspace-notes:a") !== "legacy") throw Error("Missing legacy notes");
+    await workspaceNote("sve-workspace-notes:a", "new");
+    if (await workspaceNote("sve-workspace-notes:b") !== "legacy") throw Error("Wrong workspace");
+    if (localStorage.getItem("sve.favorites") !== raw || localStorage.getItem("other-app") !== "untouched") throw Error("Original changed");
+    return { init, write, read };
+  });
+  console.log("Storage ms", metrics);
+  await probe.reload();
+  assert.equal(await probe.evaluate(async () => (await import("/src/lib/webStorage.ts")).workspaceNote("sve-workspace-notes:a")), "new");
+  await isolated.close();
+  ok("large legacy migration, transactional rollback, independent notes and history");
   let translations = 0;
   const externalRequests = [];
   await context.route("**/*", async (route) => {
@@ -190,6 +237,7 @@ try {
   await workspace.getByRole("button", { name: "Open all in WebViewers", exact: true }).click();
   assert.equal(await workspace.evaluate(() => window.__opened.length), 4);
   await workspace.locator("textarea").fill("Saved workspace notes");
+  await workspace.locator('textarea[aria-busy="false"]').waitFor();
   await workspace.reload(); await workspace.waitForLoadState("networkidle");
   assert.equal(await workspace.locator("textarea").inputValue(), "Saved workspace notes");
   await workspace.locator('[href="?route=search"]').click(); await workspace.locator("#search-input").waitFor();

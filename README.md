@@ -23,7 +23,7 @@ ManimGL Studio adds ordinary multi-file Python projects, five general templates 
 | Capability | Static Web | Windows desktop |
 | --- | --- | --- |
 | Concepts, learning paths, JSXGraph lessons | Committed seven-provider snapshot | Native source adapters |
-| Settings, favorites and history | Browser storage | Local SQLite/files |
+| Settings, favorites and history | [LocalStorage settings and IndexedDB library](docs/STORAGE.md) in source builds | Local SQLite/files |
 | External resources | Policy-controlled cards/frames or tabs | Restricted viewers/workspaces |
 | Share ZIP, metadata, source and media | Import/export and playback; no Python execution | Yes |
 | Projects, editing, assets and source export | View included source only | Yes |
