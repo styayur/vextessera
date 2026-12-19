@@ -12,7 +12,8 @@ try {
     Copy-Item sdk/runtimes/win-x64/native/WebView2Loader.dll .
     New-Item -ItemType Directory fixture | Out-Null
     '<!doctype html><body>probe</body>' | Set-Content fixture/index.html
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /out:Probe.exe /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll "$PSScriptRoot/Probe.cs"
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Probe.cs') -Destination .
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /out:Probe.exe /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll Probe.cs
     if($LASTEXITCODE){throw 'compile failed'}
     $flags='--lang=fr-FR --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1'
     foreach($mode in 'control','environment','option'){
