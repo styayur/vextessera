@@ -1,3 +1,4 @@
+import { libraryChannel } from "../lib/webStorage";
 import { create } from "zustand";
 import * as cmd from "../lib/commands";
 import { attempt, reportError } from "./noticeStore";
@@ -24,6 +25,8 @@ interface SearchState {
   selectedIndex: number;
   quickLook: SearchResult | null;
   favorites: Favorite[];
+  favoriteSources: Map<string, string>;
+  expandFavorites: () => Promise<void>;
   favoriteIds: Set<string>;
   history: HistoryEntry[];
   expandedTerms: string[];
@@ -47,6 +50,7 @@ interface SearchState {
 
 let searchVersion = 0;
 let favoriteQueue = Promise.resolve();
+let libraryRead = 0;
 
 function filterResults(response: SearchResponse | null, site: string | null, type: TypeFilter) {
   return (response?.results ?? []).filter((r) => (!site || r.source_id === site) && (type === "all" || r.result_type === type));
@@ -69,6 +73,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   selectedIndex: -1,
   quickLook: null,
   favorites: [],
+  favoriteSources: new Map(),
   favoriteIds: new Set<string>(),
   history: [],
   expandedTerms: [],
@@ -128,18 +133,32 @@ export const useSearchStore = create<SearchState>((set, get) => ({
   },
 
   loadFavorites: async () => {
+    const token = ++libraryRead;
+    const { rows, sources, ids } = await cmd.favoriteWindow();
+    if (token === libraryRead) set({ favorites: rows, favoriteSources: sources, favoriteIds: new Set(ids) });
+  },
+
+  expandFavorites: async () => {
+    const token = ++libraryRead;
     const favorites = await cmd.listFavorites();
-    set({
-      favorites,
-      favoriteIds: new Set(favorites.map((f) => f.result.id)),
-    });
+    if (token === libraryRead) set({ favorites,
+      favoriteSources: new Map(favorites.map(f => [f.result.source_id, f.result.source_name])),
+      favoriteIds: new Set(favorites.map(f => f.result.id)) });
   },
 
   toggleFavorite: async (r) => {
     favoriteQueue = favoriteQueue.then(async () => {
-      if (get().favoriteIds.has(r.id)) await cmd.removeFavorite(r.id);
+      const remove = get().favoriteIds.has(r.id);
+      if (remove) await cmd.removeFavorite(r.id);
       else await cmd.addFavorite(r);
-      await get().loadFavorites();
+      if (!cmd.IS_TAURI && remove && get().favorites.length === get().favoriteIds.size) {
+        ++libraryRead;
+        const favorites = get().favorites.filter(f => f.result.id !== r.id);
+        const favoriteIds = new Set(get().favoriteIds);
+        favoriteIds.delete(r.id);
+        set({ favorites, favoriteIds,
+          favoriteSources: new Map(favorites.map(f => [f.result.source_id, f.result.source_name])) });
+      } else await get().loadFavorites();
     }).catch(reportError);
     await favoriteQueue;
   },
@@ -175,3 +194,7 @@ export function selectedResult(): SearchResult | null {
   if (!response || !selectedId) return null;
   return visibleResults().find((r) => r.id === selectedId) ?? null;
 }
+
+if (!cmd.IS_TAURI) libraryChannel?.addEventListener("message", event => {
+  if (event.data === "favorites") void useSearchStore.getState().loadFavorites().catch(reportError);
+});

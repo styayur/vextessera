@@ -13,21 +13,29 @@ export default function FavoritesPage() {
   const [q, setQ] = useState("");
   const [source, setSource] = useState("all");
 
-  const sources = useMemo(
-    () => Array.from(new Set(favorites.map((f) => f.result.source_id))),
-    [favorites]
-  );
+  const labels = useSearchStore(s => s.favoriteSources);
+  const total = useSearchStore(s => s.favoriteIds.size);
+  const expand = useSearchStore(s => s.expandFavorites);
+  const sources = useMemo(() => [...labels.keys()], [labels]);
+  const [limit, setLimit] = useState(32);
+  const filtering = Boolean(q.trim()) || source !== "all";
+  useEffect(() => {
+    if ((filtering || limit > favorites.length) && total > favorites.length)
+      void attempt(expand);
+  }, [filtering, total, favorites, limit, expand]);
+  useEffect(() => setLimit(32), [q, source]);
   useEffect(() => { if (source !== "all" && !sources.includes(source)) setSource("all"); }, [sources, source]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
+    if (!filtering) return favorites;
     return favorites.filter((f) => {
       const hay = `${f.result.title} ${f.result.description ?? ""} ${f.result.source_name} ${f.result.tags.join(" ")}`.toLowerCase();
       const matchesQ = query.length === 0 || hay.includes(query);
       const matchesS = source === "all" || f.result.source_id === source;
       return matchesQ && matchesS;
     });
-  }, [favorites, q, source]);
+  }, [favorites, q, source, filtering]);
 
   return (
     <div className="flex h-full flex-col">
@@ -50,20 +58,24 @@ export default function FavoritesPage() {
           <option value="all">{t("fav.allSources")}</option>
           {sources.map((s) => (
             <option key={s} value={s}>
-              {favorites.find((f) => f.result.source_id === s)?.result.source_name ?? s}
+              {labels.get(s) ?? s}
             </option>
           ))}
         </select>
-        <span className="ml-auto text-[12px] text-muted">{t("fav.saved", { n: filtered.length })}</span>
+        <span className="ml-auto text-[12px] text-muted">{t("fav.saved", { n: filtering ? filtered.length : total })}</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={event => {
+        const el = event.currentTarget;
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 360)
+          setLimit(n => n + 32);
+      }}>
         {filtered.length === 0 && (
           <div className="flex h-full items-center justify-center text-sm text-muted">
             {t("fav.empty")}
           </div>
         )}
-        {filtered.map((f) => (
+        {filtered.slice(0, limit).map((f) => (
           <div
             key={f.result.id}
             className="group flex items-start gap-3 border-b border-edge-light/70 px-4 py-3 hover:bg-subtle/60 dark:border-edge-dark/70 dark:hover:bg-subtle/50"
