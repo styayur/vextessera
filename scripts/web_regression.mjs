@@ -51,6 +51,14 @@ try {
     const updated = await cmd.listFavorites();
     const read = performance.now() - readStart;
     if (updated[0].result.id !== "next" || updated.length !== 5001) throw Error("Wrong favorite order");
+    const windowed = await cmd.favoriteWindow();
+    assertWindow(windowed);
+    function assertWindow(page) {
+      if (page.ids.length !== 5001 || page.rows.length !== 32 || page.sources.get("fixture") !== "Fixture" ||
+          !page.ids.every((id, i) => id === updated[i].result.id) ||
+          !page.rows.every((row, i) => JSON.stringify(row) === JSON.stringify(updated[i])))
+        throw Error("Indexed favorites differ from the full API");
+    }
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); };
     let failed = false;
@@ -70,6 +78,31 @@ try {
   console.log("Storage ms", metrics);
   await probe.reload();
   assert.equal(await probe.evaluate(async () => (await import("/src/lib/webStorage.ts")).workspaceNote("sve-workspace-notes:a")), "new");
+  const ui = await isolated.newPage();
+  await ui.goto(base);
+  await ui.waitForSelector("#search-input");
+  await ui.evaluate(async () => {
+    const { useSearchStore } = await import("/src/stores/searchStore.ts");
+    window.favoriteCount = () => useSearchStore.getState().favoriteIds.size;
+  });
+  await ui.waitForFunction(() => window.favoriteCount() === 5001);
+  await probe.evaluate(async () => (await import("/src/lib/commands.ts")).removeFavorite("next"));
+  await ui.waitForFunction(() => window.favoriteCount() === 5000);
+  assert.equal(await ui.evaluate(async () => {
+    const { useSearchStore } = await import("/src/stores/searchStore.ts");
+    const all = IDBObjectStore.prototype.getAll;
+    let reads = 0;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === "favorites") reads++;
+      return all.apply(this, args);
+    };
+    try {
+      const store = useSearchStore.getState();
+      await store.toggleFavorite(store.favorites[0].result);
+      if (useSearchStore.getState().favoriteIds.size !== 4999) throw Error("Lost mutation");
+      return reads;
+    } finally { IDBObjectStore.prototype.getAll = all; }
+  }), 0);
   await isolated.close();
   ok("large legacy migration, transactional rollback, independent notes and history");
   let translations = 0;
@@ -240,6 +273,21 @@ try {
   await workspace.locator('textarea[aria-busy="false"]').waitFor();
   await workspace.reload(); await workspace.waitForLoadState("networkidle");
   assert.equal(await workspace.locator("textarea").inputValue(), "Saved workspace notes");
+  const concurrent = await context.newPage();
+  await concurrent.goto(workspace.url());
+  await concurrent.locator("textarea:enabled").waitFor();
+  assert.equal(await concurrent.locator("textarea").inputValue(), "Saved workspace notes");
+  await workspace.bringToFront();
+  await workspace.locator("textarea").pressSequentially(" · rapid notes");
+  await page.bringToFront();
+  await workspace.locator('textarea[aria-busy="false"]').waitFor();
+  await concurrent.locator("textarea").fill("different draft");
+  await concurrent.getByText(/Notes changed in another tab/).waitFor();
+  assert.equal(await concurrent.locator("textarea").inputValue(), "different draft");
+  await concurrent.close();
+  await workspace.reload();
+  await workspace.locator("textarea:enabled").waitFor();
+  assert.equal(await workspace.locator("textarea").inputValue(), "Saved workspace notes · rapid notes");
   await workspace.locator('[href="?route=search"]').click(); await workspace.locator("#search-input").waitFor();
   await workspace.close();
   ok("four-pane workspace, capacity, notes persistence and return to search");

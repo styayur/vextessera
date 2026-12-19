@@ -1,0 +1,57 @@
+name: Verify published Windows packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'styayur/vextessera'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
+      - run: npm ci
+      - name: Require the release for this exact main commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9a-zA-Z.-]+)?$') { throw 'Invalid version' }
+          if ((git rev-parse "refs/tags/$tag^{commit}") -ne $env:GITHUB_SHA) { throw 'Wrong source' }
+          $release = gh release view $tag --json assets,isDraft,tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -or $release.isDraft -or $release.tagName -cne $tag) { throw 'Missing release' }
+          $names = @("vextessera_$($version)_windows-x64.zip", "vextessera_$($version)_x64-setup.exe", 'SHA256SUMS.txt')
+          foreach ($name in $names) {
+            $asset = @($release.assets | Where-Object name -ceq $name)
+            if ($asset.Count -ne 1) { throw 'Unexpected release inventory' }
+            gh release download $tag -p $name -D downloaded
+            if ($LASTEXITCODE) { throw 'Download failed' }
+            $file = Get-Item -LiteralPath "downloaded/$name"
+            $hash = (Get-FileHash $file.FullName).Hash.ToLowerInvariant()
+            if ($asset[0].digest -cne "sha256:$hash" -or $asset[0].size -ne $file.Length) { throw 'Asset mismatch' }
+            Write-Host "$name $hash $($file.Length)"
+          }
+          $lines = Get-Content downloaded/SHA256SUMS.txt
+          if ($lines.Count -ne 2) { throw 'Wrong checksum count' }
+          foreach ($name in $names[0..1]) {
+            $hash = (Get-FileHash "downloaded/$name").Hash.ToLowerInvariant()
+            if ($lines -cnotcontains "$hash  $name") { throw 'Checksum mismatch' }
+          }
+      - name: Repeat lifecycle with independently downloaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          ./scripts/verify_windows_candidate.ps1 -PackageDirectory downloaded
+          if (!(Get-Content downloaded/windows-lifecycle.json -Raw | ConvertFrom-Json).passed) { throw 'Lifecycle failed' }
