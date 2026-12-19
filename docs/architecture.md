@@ -40,7 +40,7 @@ Each source implements `SearchProvider` and returns normalized `SearchResult` va
 
 ## Persistence boundary
 
-Favorites, history, settings, and desktop indexes are local. The web build uses browser storage and a published index snapshot; the desktop build uses local files/SQLite and provider refreshes. No account, cloud database, or telemetry service is required.
+Favorites, history, settings, and desktop indexes are local. The web build uses [scoped browser storage](STORAGE.md) and a published index snapshot; the desktop build uses local files/SQLite and provider refreshes. No account, cloud database, or telemetry service is required.
 
 ## External service boundary
 

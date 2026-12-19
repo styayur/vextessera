@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Migrate web favorites, history and notes to IndexedDB. Preserve desktop persistence, workbench sessions and existing interchange formats.
+
 ## 0.6.0-alpha.1
 
 - Vextessera public identity, vector icon, package/binary/asset names and Web base;
