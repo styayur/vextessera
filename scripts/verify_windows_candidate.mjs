@@ -1,20 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
 assert.equal(process.env.RUNNER_ENVIRONMENT, "github-hosted");
-const port = Number(process.argv[2]);
-const scenario = process.argv[3];
-assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
+const folder = process.env.WEBVIEW2_USER_DATA_FOLDER;
+assert.ok(folder && process.env.RUNNER_TEMP && folder.startsWith(join(process.env.RUNNER_TEMP, "vextessera-lifecycle-")));
+const scenario = process.argv[2];
 assert.ok(["write", "read", "check"].includes(scenario));
 
-const endpoint = `http://127.0.0.1:${port}`;
+// Use only the port published by this launch in its new profile. Never follow
+// a host or URL from the file. Keep the connection on the loopback interface.
+async function activePort() {
+  for (const dir of [folder, join(folder, "EBWebView")]) {
+    try {
+      const value = await readFile(join(dir, "DevToolsActivePort"), "utf8");
+      const port = Number(value.split("\n")[0]);
+      if (Number.isInteger(port) && port >= 1024 && port <= 65535) return port;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  throw new Error("The isolated WebView has not published its test port");
+}
+
 const deadline = Date.now() + 60000;
 let browser, lastFailure;
 while (!browser && Date.now() < deadline) {
   try {
-    browser = await chromium.connectOverCDP(endpoint, {
+    const port = await activePort();
+    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, {
       timeout: 5000,
       noDefaults: true,
     });

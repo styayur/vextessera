@@ -61,23 +61,22 @@ function Invoke-Binary([string]$Binary, [string]$ExpectedVersion, [string]$Scena
     if ($identity.version -ne $ExpectedVersion -or $identity.bundle_identifier -ne $AppId) {
         throw 'Packaged identity differs from the expected installed version.'
     }
-    $server = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-    $server.Start()
-    $port = $server.LocalEndpoint.Port
-    $server.Stop()
-    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=0 --remote-debugging-address=127.0.0.1"
     # Each launch has its own WebView process and port. Native SQLite still uses the
     # same application identity, so browser storage cannot satisfy the upgrade check.
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $root ('webview-' + [guid]::NewGuid())
     $program = Start-Process -FilePath $Binary -PassThru
     try {
-        & node scripts/verify_windows_candidate.mjs $port $Scenario
+        & node scripts/verify_windows_candidate.mjs $Scenario
         if ($LASTEXITCODE) {
             $program.Refresh()
             Write-Host "Scenario $Scenario processAlive=$(!$program.HasExited) windowFound=$($program.MainWindowHandle -ne 0)"
-            $runtimeCount = @(Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue).Count
+            $hosts = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
+                Where-Object { $_.ParentProcessId -eq $program.Id })
+            $flag = @($hosts | Where-Object { $_.CommandLine -match '--remote-debugging-port=0' }).Count
+            $policy = Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name RemoteDebuggingAllowed -ErrorAction SilentlyContinue
             $profileCreated = Test-Path -LiteralPath $env:WEBVIEW2_USER_DATA_FOLDER
-            Write-Host "WebView processes=$runtimeCount profileCreated=$profileCreated windowTitle=$($program.MainWindowTitle)"
+            Write-Host "WebView hosts=$($hosts.Count) portFlag=$flag profileCreated=$profileCreated machinePolicy=$policy"
             $report.incomplete.Add("Native WebView scenario $Scenario")
         } else {
             $report.completed.Add("Native WebView scenario $Scenario")
