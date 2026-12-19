@@ -1,3 +1,4 @@
+import { favorites, historyEntries } from "./webStorage";
 import { diagnose } from "./searchDiagnostics";
 // Platform layer: the same API is backed either by the Tauri Rust backend
 // (desktop app) or by the static-index web backend (GitHub Pages build).
@@ -93,19 +94,14 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 export async function listFavorites(): Promise<Favorite[]> {
   if (!IS_TAURI) {
-    const value = readLocal<unknown>(FAVORITES_KEY, []);
-    return Array.isArray(value) ? value.filter((f) => isSearchResult(f?.result)) : [];
+    return favorites(FAVORITES_KEY, isSearchResult);
   }
   return invoke<Favorite[]>("list_favorites");
 }
 
 export async function addFavorite(result: SearchResult): Promise<void> {
   if (!IS_TAURI) {
-    const favorites = (await listFavorites()).filter(
-      (f) => f.result.id !== result.id
-    );
-    favorites.unshift({ result, created_at: Math.floor(Date.now() / 1000) });
-    writeLocal(FAVORITES_KEY, favorites);
+    await favorites(FAVORITES_KEY, isSearchResult, { add: { result, created_at: Math.floor(Date.now() / 1000) } });
     return;
   }
   return invoke("add_favorite", { result });
@@ -113,10 +109,7 @@ export async function addFavorite(result: SearchResult): Promise<void> {
 
 export async function removeFavorite(id: string): Promise<void> {
   if (!IS_TAURI) {
-    const favorites = (await listFavorites()).filter(
-      (f) => f.result.id !== id
-    );
-    writeLocal(FAVORITES_KEY, favorites);
+    await favorites(FAVORITES_KEY, isSearchResult, { remove: id });
     return;
   }
   return invoke("remove_favorite", { id });
@@ -124,8 +117,7 @@ export async function removeFavorite(id: string): Promise<void> {
 
 export async function listHistory(): Promise<HistoryEntry[]> {
   if (!IS_TAURI) {
-    const value = readLocal<unknown>(HISTORY_KEY, []);
-    return Array.isArray(value) ? value.filter((h) => h && typeof h.query === "string" && typeof h.created_at === "number") : [];
+    return historyEntries(HISTORY_KEY);
   }
   return invoke<HistoryEntry[]>("list_history");
 }
@@ -134,15 +126,16 @@ export async function addHistory(query: string, resultCount: number): Promise<vo
   query = query.trim();
   if (!query) return;
   if (!IS_TAURI) {
-    const history = await listHistory();
-    const entry: HistoryEntry = {
-      id: Math.max(Date.now(), ...history.map((h) => Number.isFinite(h.id) ? h.id + 1 : 0)),
-      query,
-      result_count: resultCount,
-      created_at: Math.floor(Date.now() / 1000),
-    };
-    const next = [entry, ...history.filter((h) => h.query !== query)].slice(0, 200);
-    writeLocal(HISTORY_KEY, next);
+    await historyEntries(HISTORY_KEY, history => {
+      const entry: HistoryEntry = {
+        id: Math.max(Date.now(), ...history.map((h) => Number.isFinite(h.id) ? h.id + 1 : 0)),
+        query,
+        result_count: resultCount,
+        created_at: Math.floor(Date.now() / 1000),
+      };
+      const next = [entry, ...history.filter((h) => h.query !== query)].slice(0, 200);
+      return next;
+    });
     return;
   }
   return invoke("add_history", { query, resultCount });
@@ -150,7 +143,7 @@ export async function addHistory(query: string, resultCount: number): Promise<vo
 
 export async function clearHistory(): Promise<void> {
   if (!IS_TAURI) {
-    writeLocal(HISTORY_KEY, []);
+    await historyEntries(HISTORY_KEY, () => []);
     return;
   }
   return invoke("clear_history");
