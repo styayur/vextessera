@@ -19,10 +19,22 @@ function New-QualificationBinary([string]$Ref,[string]$Folder,[int]$Port) {
         @{app=@{windows=$windows}} | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $overlay -Encoding utf8NoBOM
         $sourceFiles=Get-ChildItem src-tauri/src,src -Recurse -File
         $before=$sourceFiles | Get-FileHash
+        # A WebView2 profile requires matching environment options across windows.
+        # The workspace is constructed dynamically, outside app.windows. Apply
+        # exactly the same option in this disposable archive and verify the diff.
+        $workspace = (Resolve-Path 'src-tauri/src/windows/mod.rs').Path
+        $original = [IO.File]::ReadAllText($workspace)
+        $anchor = '.title("Workspace")'
+        if (($original.Split([string[]]@($anchor), [StringSplitOptions]::None)).Count -ne 2) { throw 'Unknown workspace builder' }
+        $addition = '.additional_browser_args("' + $windows[0].additionalBrowserArgs + '")'
+        $instrumented = $original.Replace($anchor, $anchor + $addition)
+        [IO.File]::WriteAllText($workspace, $instrumented)
         npm ci | Out-Host
         if($LASTEXITCODE){throw 'qualification install failed'}
         npm run tauri build -- --no-bundle --config "$overlay" | Out-Host
         if($LASTEXITCODE){throw 'qualification build failed'}
+        if ([IO.File]::ReadAllText($workspace) -cne $instrumented) { throw 'Unexpected workspace change' }
+        [IO.File]::WriteAllText($workspace, $original)
         if(Compare-Object $before ($sourceFiles | Get-FileHash) -Property Hash,Path){throw 'Source changed during test build'}
         $exe=Join-Path $Folder 'src-tauri\target\release\vextessera.exe'
         Write-Host "Isolated build $commit $($config.identifier) $($config.version) $($sourceFiles.Count) files unchanged $((Get-FileHash $exe).Hash)"

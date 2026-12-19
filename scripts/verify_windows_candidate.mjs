@@ -72,9 +72,11 @@ try {
   assert.equal(records.history.find(entry => entry.query === query).result_count, updated ? 2 : 1);
   if (updated) assert.equal(records.history.find(entry => entry.query === "new search").result_count, 3);
   const urls = [sample.url];
-  const opened = context.waitForEvent("page", { timeout: 20000 });
-  const label = await invoke("open_workspace", {urls, resources: [sample]});
-  const workspace = await opened;
+  console.log("SQLite IPC snapshot verified", scenario, JSON.stringify(records));
+  const [workspace, label] = await Promise.all([
+    context.waitForEvent("page", { timeout: 20000 }),
+    invoke("open_workspace", {urls, resources: [sample]}),
+  ]);
   const note = workspace.locator("textarea:enabled");
   await note.waitFor({timeout: 20000});
   assert.deepEqual(await invoke("get_workspace_items",{label}), urls);
