@@ -66,13 +66,18 @@ function Invoke-Binary([string]$Binary, [string]$ExpectedVersion, [string]$Scena
     $port = $server.LocalEndpoint.Port
     $server.Stop()
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
-    $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $root 'webview-profile'
+    # Each launch has its own WebView process and port. Native SQLite still uses the
+    # same application identity, so browser storage cannot satisfy the upgrade check.
+    $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $root ('webview-' + [guid]::NewGuid())
     $program = Start-Process -FilePath $Binary -PassThru
     try {
         & node scripts/verify_windows_candidate.mjs $port $Scenario
         if ($LASTEXITCODE) {
             $program.Refresh()
             Write-Host "Scenario $Scenario processAlive=$(!$program.HasExited) windowFound=$($program.MainWindowHandle -ne 0)"
+            $runtimeCount = @(Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue).Count
+            $profileCreated = Test-Path -LiteralPath $env:WEBVIEW2_USER_DATA_FOLDER
+            Write-Host "WebView processes=$runtimeCount profileCreated=$profileCreated windowTitle=$($program.MainWindowTitle)"
             $report.incomplete.Add("Native WebView scenario $Scenario")
         } else {
             $report.completed.Add("Native WebView scenario $Scenario")
@@ -91,6 +96,8 @@ try {
     if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $oldSetup).Hash.ToLowerInvariant() -ne $OldDigest) {
         throw 'Historical installer is unavailable or differs from the recorded digest.'
     }
+    # Do not pass the download credential on to the installer or test programs.
+    $env:GH_TOKEN = $null
     $app = Join-Path $install 'vextessera.exe'
     $uninstaller = Join-Path $install 'uninstall.exe'
     if (Test-Path -LiteralPath $app) { throw 'The test install directory is already populated.' }

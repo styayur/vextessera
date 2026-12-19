@@ -11,15 +11,20 @@ assert.ok(["write", "read", "check"].includes(scenario));
 
 const endpoint = `http://127.0.0.1:${port}`;
 const deadline = Date.now() + 60000;
-let browser;
+let browser, lastFailure;
 while (!browser && Date.now() < deadline) {
   try {
-    browser = await chromium.connectOverCDP(endpoint, { timeout: 1500 });
-  } catch {
+    browser = await chromium.connectOverCDP(endpoint, {
+      timeout: 5000,
+      noDefaults: true,
+    });
+  } catch (error) {
+    // Keep only the transport error, never the debugger URL or browser profile.
+    lastFailure = error.message.split("\n")[0].replace(/wss?:\/\/[^ ]+/g, "<endpoint>");
     await delay(500);
   }
 }
-assert.ok(browser, "The packaged WebView did not expose a local test target");
+assert.ok(browser, "Cannot attach to the packaged WebView. " + lastFailure);
 try {
   const context = browser.contexts()[0];
   assert.ok(context, "The native WebView has no browser context");
