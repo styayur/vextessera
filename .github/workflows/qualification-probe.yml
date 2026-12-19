@@ -1,0 +1,16 @@
+name: Isolated WebView2 probe
+on:
+  push:
+    branches: ['storage/windows-validation']
+    paths: ['scripts/qualification/**', '.github/workflows/qualification-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: ./scripts/qualification/probe.ps1
