@@ -586,6 +586,11 @@
               "title": "Polar Moment Of Inertia Simulator",
               "url": "https://physicsfundamentalsinfo.com/labs/polar-moment-of-inertia-simulator",
               "relevant": false
+            },
+            {
+              "title": "Torsion Formula Simulator",
+              "url": "https://physicsfundamentalsinfo.com/labs/torsion-formula-simulator",
+              "relevant": false
             }
           ]
         },
@@ -619,6 +624,11 @@
               "title": "Polar Moment Of Inertia Simulator",
               "url": "https://physicsfundamentalsinfo.com/labs/polar-moment-of-inertia-simulator",
               "relevant": false
+            },
+            {
+              "title": "Torsion Formula Simulator",
+              "url": "https://physicsfundamentalsinfo.com/labs/torsion-formula-simulator",
+              "relevant": false
             }
           ]
         },
@@ -651,6 +661,11 @@
             {
               "title": "Polar Moment Of Inertia Simulator",
               "url": "https://physicsfundamentalsinfo.com/labs/polar-moment-of-inertia-simulator",
+              "relevant": false
+            },
+            {
+              "title": "Torsion Formula Simulator",
+              "url": "https://physicsfundamentalsinfo.com/labs/torsion-formula-simulator",
               "relevant": false
             }
           ]
