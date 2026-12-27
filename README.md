@@ -8,7 +8,7 @@ Source-grounded STEM knowledge retrieval, mathematical verification, and ManimGL
 [![Release](https://img.shields.io/github/v/release/styayur/vextessera?include_prereleases)](https://github.com/styayur/vextessera/releases)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-**Alpha** · [Windows x64 0.6.0-alpha.3](https://github.com/styayur/vextessera/releases/tag/v0.6.0-alpha.3) · Linux/macOS are experimental.
+**Alpha** · [Windows x64 0.6.0-alpha.4](https://github.com/styayur/vextessera/releases/tag/v0.6.0-alpha.4) · Linux/macOS are experimental.
 
 ![Actual Vextessera source-grounded model reader](docs/vextessera/model-reader.png)
 
@@ -34,7 +34,7 @@ Try the [rendered oscillator](https://styayur.github.io/vextessera/?route=studio
 
 ## Install and use
 
-Download an actual Windows installer or portable ZIP from [Releases](https://github.com/styayur/vextessera/releases). Compare its full SHA-256 with that release's [SHA256SUMS.txt](https://github.com/styayur/vextessera/releases/download/v0.6.0-alpha.3/SHA256SUMS.txt) before running. Asset names are `vextessera_<version>_x64-setup.exe` and `vextessera_<version>_windows-x64.zip`. Extract portable files completely. WebView2 is required; the installer handles a missing runtime according to its configuration, while portable use needs an existing runtime. Packages are not code-signed.
+Download an actual Windows installer or portable ZIP from [Releases](https://github.com/styayur/vextessera/releases). Compare its full SHA-256 with that release's [SHA256SUMS.txt](https://github.com/styayur/vextessera/releases/download/v0.6.0-alpha.4/SHA256SUMS.txt) before running. Asset names are `vextessera_<version>_x64-setup.exe` and `vextessera_<version>_windows-x64.zip`. Extract portable files completely. WebView2 is required; the installer handles a missing runtime according to its configuration, while portable use needs an existing runtime. Packages are not code-signed.
 
 Windows 11 x64 is the primary rendering/build target. The full installer upgrade lifecycle remains unverified on this host: no disposable VM/profile runner is available. For the historical product-name change, follow the [uninstall-before-install procedure](docs/migration-vextessera.md), preserving app data and external projects. Linux/macOS remain experimental without native release claims. In **ManimGL Studio**, authorize **Install / repair runtime**, then **Check environment**. Setup manages CPython **3.11.14**, uv **0.13.5** and ManimGL upstream **v1.7.2**, commit `f427fc67df75513be0cd3f3329e327a9a19401c3`. The tag's package/banner says 1.7.1; the immutable source commit identifies this runtime. Dependencies are hash-locked.
 
