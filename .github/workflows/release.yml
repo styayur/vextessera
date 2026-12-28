@@ -133,7 +133,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/verify_windows_candidate.ps1 -PackageDirectory release-assets
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         if: github.event_name == 'push' || inputs.candidate_only
         with:
           directory: release-assets
