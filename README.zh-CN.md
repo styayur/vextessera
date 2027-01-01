@@ -18,7 +18,7 @@
 
 Vextessera 将 494 个概念的本体与资源发现、学习路径、外部教材引用和三套引导课程连接起来：简谐振动、椭圆、线性变换与行列式。检索使用确定性的概念解析，支持英语、简体中文和繁体中文。JSXGraph 保留数值图元边界、键盘操作和 Reduced Motion 支持。
 
-ManimGL 创作室提供普通多文件 Python 项目、五类模板、CodeMirror 编辑器、原生 OpenGL 预览、渲染任务、日志与本地分享包。可使用标准 ManimGL 类、自定义模块、updater 和三维相机，无需继承专有基类或转换成动画 DSL。
+ManimGL 创作室提供普通多文件 Python 项目、五种通用模板、十四种经过审核的模型模板、CodeMirror 编辑器、原生 OpenGL 预览、渲染任务、日志与本地分享包。可使用标准 ManimGL 类、自定义模块、updater 和三维相机，无需继承专有基类或转换成动画 DSL。
 
 | 能力 | 静态网页版 | Windows 桌面版 |
 | --- | --- | --- |
@@ -58,11 +58,11 @@ Python 具有当前用户的文件、网络和系统权限。执行授权绑定�
 
 实验性 Windows Sandbox 导出生成独立虚拟环境配置：禁用网络/剪贴板，输入只读，但共享 vGPU 和专用可写输出目录。本机未启用该系统组件，虚拟机执行和 GPU 兼容性未验证。未知代码应使用可丢弃的操作系统隔离环境，普通运行按钮不提供此隔离。
 
-应用无账号、遥测或云数据库；用户 Python/依赖仍可自行联网。桌面发现直接访问来源；Web 使用七来源、1,555 条已提交快照。翻译默认关闭，启用后非词表文本发往 MyMemory，配置的代理也会接收页面请求。外部内容与快照可能失效或过时，不绕过 CSP/X-Frame-Options、登录或反机器人限制。应用不是可安装离线 PWA，离线重新打开取决于浏览器缓存。MOV 播放受编解码器限制，分享优先使用 MP4。参见[安全政策](SECURITY.md)。
+应用无账号、遥测或云数据库；用户 Python/依赖仍可自行联网。桌面发现直接访问来源；网页版读取七个来源的索引快照。各来源的条目数和更新日期见[索引清单](public/index/manifest.json)。翻译默认关闭，启用后非词表文本发往 MyMemory，配置的代理也会接收页面请求。外部内容与快照可能失效或过时，不绕过 CSP/X-Frame-Options、登录或反机器人限制。应用不是可安装离线 PWA，离线重新打开取决于浏览器缓存。MOV 播放受编解码器限制，分享优先使用 MP4。参见[安全政策](SECURITY.md)。
 
 ## 品牌迁移、许可与贡献
 
-Vextessera 替换原 STEM Visual Explorer 公开名称，Tauri 标识和旧存储键保持不变，以兼容数据。仓库链接与 Pages 跳转行为不同，[迁移说明](docs/migration-vextessera.md)和交付审计记录实际新旧地址结果。不修改其他仓库、个人网站或 DNS。
+项目先后使用 STEM Visual Explorer、Panostem 和 Vextessera 三个名称。为兼容已有数据，Tauri 标识和旧存储键保持不变。仓库链接与 Pages 跳转行为不同，[迁移说明](docs/migration-vextessera.md)和交付审计记录实际新旧地址结果。不修改其他仓库、个人网站或 DNS。
 
 应用源码保持 [AGPL-3.0-only](LICENSE)。ManimGL 与 CodeMirror 使用 MIT，下载的 Python/原生依赖保留各自许可。实际清单与声明文本位于 `licenses/`，摘要见[第三方声明](THIRD_PARTY_NOTICES.md)。应用许可不会自动决定用户场景、视频、教材或外部素材的权利。
 
