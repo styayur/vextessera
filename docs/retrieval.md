@@ -4,7 +4,7 @@ The search contract is multilingual concept resolution → concept groups → sa
 
 ## Canonical ontology
 
-`src/lib/concepts.json` is the only terminology source. Its 490 curated undergraduate concepts cover calculus, linear algebra, differential equations, probability/statistics, mechanics, waves, electromagnetism, circuits, optics, thermodynamics, modern physics and introductory quantum mechanics. The existing flat label fields (`en`, `zh_cn`, `zh_tw`) are retained rather than introducing a second labels object. Every record has a stable ID, three labels, synonyms, typed aliases, subject taxonomy, levels, related edges and prerequisite edges. The translation glossary now reads this ontology.
+`src/lib/concepts.json` defines the canonical concepts. The original v0.3 snapshot contained 490 concepts. The [visual learning update](visual-learning.md#architecture) added four. The subjects cover calculus, linear algebra, differential equations, probability/statistics, mechanics, waves, electromagnetism, circuits, optics, thermodynamics, modern physics and introductory quantum mechanics. The existing flat label fields (`en`, `zh_cn`, `zh_tw`) are retained rather than introducing a second labels object. Every record has a stable ID, three labels, synonyms, typed aliases, subject taxonomy, levels, related edges and prerequisite edges. The translation glossary now reads this ontology.
 
 Aliases specify `exact`, `phrase`, `token` or `cjk-substring`. Single ASCII formula symbols (`L`, `E`, `V`, `I`) are retained as `exact` metadata and deliberately disabled for free-text concept resolution/annotation. A literal one-character query can only match an exact field, not identify a physics concept. Japanese terms are selected synonyms where justified; this is not a complete Japanese ontology. `zh-TW` includes customary terminology as well as character conversion (e.g. 都卜勒效應 and 薛丁格方程).
 
@@ -82,7 +82,7 @@ Gates require resolution ≥95%, concept parity ≥95%, zero hard false positive
 
 ## Web/Desktop parity and reproducibility
 
-`tests/search-golden.json` is consumed by TypeScript and Rust. The 41 cases cover parsing, normalized IDs, variants/modes/tiers, group semantics, literal quotes, filters, boundary regressions, exploration and ranking. `npm run test:parity` compares full query groups, variants, ranked scores, explanations and deterministic annotations across runtimes. Rust also checks all 1,395 frozen language queries in `cargo test`.
+`tests/search-golden.json` is consumed by TypeScript and Rust. The cases cover parsing, normalized IDs, variants/modes/tiers, group semantics, literal quotes, filters, boundary regressions, exploration and ranking. `npm run test:parity` compares full query groups, variants, ranked scores, explanations and deterministic annotations across runtimes. Rust also checks all 1,395 frozen language queries in `cargo test`.
 
 ```sh
 npm ci
@@ -108,7 +108,7 @@ Live verification is separate: `cargo run --no-default-features --example dump_w
 
 `.github/workflows/refresh-index.yml` runs weekly on Monday 03:23 UTC and supports manual dispatch. It stages real provider indexes, annotates/hashes, validates counts/coverage, runs the benchmark, promotes only in the runner workspace, and runs build/browser/Rust/parity checks. Only then does a pinned create-pull-request action update `chore/refresh-provider-indexes` with a provider before/after table and retrieval metrics. No step pushes to main or publishes a Release.
 
-The repository must permit Actions to create PRs, or maintainers can supply `INDEX_REFRESH_TOKEN` with repository/PR permissions. No token is stored in source. A denied PR-creation permission leaves the validated workflow artifacts available; it must not be misreported as a completed refresh PR.
+The publication job uses the built-in `github.token` and requests write access to contents and pull requests. The repository must allow Actions to create pull requests. A denied PR-creation permission leaves the validated workflow artifacts available; it must not be misreported as a completed refresh PR.
 
 
 ## Index comparison baseline
