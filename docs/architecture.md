@@ -44,7 +44,12 @@ Favorites, history, settings, and desktop indexes are local. The web build uses 
 
 ## External service boundary
 
-Network requests go directly from the user's machine to source providers. Translation is opt-in and sends only selected text to the configured translation service. External pages are never granted application IPC.
+Desktop discovery contacts source providers directly. The web app reads the published index.
+Translation is optional. The app checks its cache and local glossary before requesting
+text from MyMemory. In a desktop viewer, choosing **Translate page** can send text
+from across the page to MyMemory in chunks. Opening an external translated page
+shares the original URL with the configured proxy or, without a valid proxy template,
+Google Translate. External pages have no application IPC access.
 
 ## Extension points
 
@@ -55,7 +60,7 @@ Network requests go directly from the user's machine to source providers. Transl
 
 ## Release boundary
 
-Desktop releases use `vX.Y.Z` tags, exact-source validation, Windows build checks, stable portable/installer names, and `SHA256SUMS.txt`. The GitHub Pages build is generated from the same source and deployed separately. Maintainers own tagging and publication.
+Desktop releases use `vX.Y.Z` tags with an optional prerelease suffix, exact-source validation, Windows build checks, stable portable/installer names, and `SHA256SUMS.txt`. The GitHub Pages build is generated from the same source and deployed separately. Maintainers own tagging and publication.
 
 Alpha.2 shares one [design-token layer](design-system.md) across shell, Workbench,
 lessons and Studio. It preserves ontology/mathematics and storage contracts.

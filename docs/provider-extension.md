@@ -1,6 +1,6 @@
 # Provider extension contract
 
-A provider is a source adapter for resource discovery. It is not allowed to turn STEM Visual Explorer into a general browser or bypass a site's embedding policy.
+A provider is a source adapter for resource discovery. Keep Vextessera focused on discovery and comparison. Respect each site's embedding policy.
 
 ## Required metadata
 
@@ -49,6 +49,6 @@ Construct `IndexEntry` with default `SemanticMetadata`; return it through `Cache
 
 For missing descriptions, prefer bounded adjacent listing text or descriptive title attributes. Title/category fallback is permitted only with `description_source: "title-and-provider-category"`; it is context, not an article abstract. Do not scrape arbitrary full bodies or call an LLM to enrich metadata. Known provider URL taxonomy can be explicit tags, but full URLs are excluded from recall.
 
-Add positive/negative fixtures for new parsing paths. Quality gates reject empty indexes, >30% count drops, >5% invalid URLs/missing titles/duplicate URLs and >30% relative semantic coverage collapse. Both automatic caches and snapshot generation use these checks. A failed forced refresh must report its failure. Do not silently drop an experimental provider from the manifest.
+Add positive/negative fixtures for new parsing paths. Quality gates reject empty indexes, >30% count drops, >5% invalid URLs/missing titles/duplicate URLs and a relative drop in semantic coverage of more than 30% when the previous coverage exceeded 10%. Both automatic caches and snapshot generation use these checks. A failed forced refresh must report its failure. Do not silently drop an experimental provider from the manifest.
 
 Run `npm run ontology:audit`, `npm run index:quality`, `npm run benchmark`, `npm run test:parity` and live `dump_web_index`/`probe` in addition to parser tests. A new provider requires extending the manifest expectation contract deliberately, not bypassing its missing-provider check. Snapshot refresh PRs must include before/after counts and retrieval metrics; source fetch dates are UTC.

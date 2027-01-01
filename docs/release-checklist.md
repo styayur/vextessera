@@ -10,6 +10,10 @@
   `--verify-build` product, bundle identifier, runtime commit and source hashes.
 - Review AGPL-3.0-only, notices, upstream ManimGL commit and hash-locked runtime
   dependencies. Keep user projects, generated runtimes, caches and binaries untracked.
+- Compare the npm and Cargo inventories with the release lockfiles. Follow the
+  [license collection instructions](../licenses/README.md) in the prepared build
+  environment. Keep the original notices and check supplemental sources against
+  the exact package versions before packaging.
 
 ## Validation and dispositions
 
