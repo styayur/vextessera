@@ -15,12 +15,16 @@ in `LICENSE`, and the corresponding source is available in this repository/tag.
   are Apache-2.0, with their original full terms in
   `licenses/supplemental/glib-backport-tools-APACHE-2.0.txt`.
 
-- React, CodeMirror 6, @uiw/react-codemirror, Zustand, Lucide and fflate: MIT
-  (individual package notices are included in `licenses/`).
+- React, CodeMirror 6, @uiw/react-codemirror, Zustand and fflate use MIT.
+- Lucide React 1.82.0 uses ISC. The Feather-derived icons listed in its
+  license also carry the MIT notice for Cole Bemis. Both texts and the icon
+  list appear in [the collected notices](licenses/KNOWLEDGE_DEPENDENCY_LICENSE_TEXTS.txt).
 - JSXGraph 1.14.3 (see [package-lock.json](package-lock.json)) is offered under
   LGPL-3.0-or-later OR MIT. This application uses the MIT option.
   Its executable expression parsers are excluded from the production bundle.
-- KaTeX: MIT, with its font and bundled component notices retained.
+- KaTeX 0.19.1 code uses MIT. Its fonts use the SIL Open Font License 1.1.
+  The [font notices and license](licenses/supplemental/KaTeX-0.19.1-OFL.txt)
+  list the reserved names for all twelve families.
 - Tauri and the Rust dependency graph: see the actual package license expressions
   and notices in `licenses/rust-build-inventory.json` and the consolidated texts.
   That inventory includes build and platform-specific dependencies as well as
