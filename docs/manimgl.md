@@ -61,7 +61,8 @@ libraries and headers for installation. Rendering requires a working OpenGL 3.3
 context; driver/RDP/headless behavior differs. LaTeX/dvisvgm are optional for Tex
 objects. For installed native tools, enter their absolute executable directories
 in **Optional native tool directories**; no global environment changes are needed.
-The five shipped templates require no LaTeX.
+The five general templates require no LaTeX. Studio also includes fourteen
+[reviewed model templates](knowledge-pipeline.md#model-reader-and-ordinary-studio-templates).
 
 ## Project workflow
 
@@ -95,7 +96,7 @@ constructed scenes can be typed into the editable entry/class fields; candidate
 discovery is not a restriction on the Python API. Save before running, then grant
 trust for the current source revision. Edits revoke that grant.
 
-Starting in alpha.2, revision scheme 2 hashes a canonical manifest of relative
+Starting in Panostem 0.5.0-alpha.2, revision scheme 2 hashes a canonical manifest of relative
 paths and per-file SHA-256 values, including modules, assets, configuration and
 requirements. Additions/deletions also change the revision. The old unframed
 filename/content stream is no longer used. A run copies reviewed files to
@@ -142,7 +143,7 @@ engine overrides. Only binary wheels are installed; arbitrary VCS URLs/build
 scripts are not an automatic installation feature. Normal user Python modules
 remain unrestricted. Dependency packages can execute code when imported, so this
 is a trust decision even when a wheel install does not run a build script.
-Alpha.2 captures and hashes reviewed requirement bytes, then compiles a private
+Studio captures and hashes reviewed requirement bytes, then compiles a private
 temporary copy rather than reopening the editable requirements during resolution.
 Editing source or requirements revokes the UI dependency grant. Historical tasks
 do not persist/replay authorization; an in-session render retry still requires the
@@ -150,8 +151,8 @@ current project's matching revision and current trust checkbox.
 
 Source sharing reads the selected file from a hash-verified captured render, with
 the existing current-revision/unsaved-change guard. Changing the project/output
-resets source opt-in. Alpha.1 outputs remain playable, but lack a captured-source
-attestation; render again with alpha.2 before including their source. Project ZIP
+resets source opt-in. Panostem 0.5.0-alpha.1 outputs remain playable, but lack a captured-source
+attestation. Render them again in the current version before including source. Project ZIP
 export still intentionally includes the current project source and assets.
 
 ## Optional metadata and parameters

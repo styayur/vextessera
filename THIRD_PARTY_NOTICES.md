@@ -17,7 +17,8 @@ in `LICENSE`, and the corresponding source is available in this repository/tag.
 
 - React, CodeMirror 6, @uiw/react-codemirror, Zustand, Lucide and fflate: MIT
   (individual package notices are included in `licenses/`).
-- JSXGraph 1.14.1: LGPL-3.0-or-later OR MIT; this application uses the MIT option.
+- JSXGraph 1.14.3 (see [package-lock.json](package-lock.json)) is offered under
+  LGPL-3.0-or-later OR MIT. This application uses the MIT option.
   Its executable expression parsers are excluded from the production bundle.
 - KaTeX: MIT, with its font and bundled component notices retained.
 - Tauri and the Rust dependency graph: see the actual package license expressions
@@ -28,7 +29,11 @@ in `LICENSE`, and the corresponding source is available in this repository/tag.
 `licenses/npm-inventory.json` records installed production package versions,
 registry origins, integrity fields and notice filenames. `Cargo.lock` records Rust
 registry checksums. `licenses/THIRD_PARTY_LICENSE_TEXTS.txt` contains the actual
-collected copyright/license texts. Regenerate with `scripts/collect_licenses.py`.
+original collection of copyright and license texts. Additional notices appear
+in `licenses/KNOWLEDGE_DEPENDENCY_LICENSE_TEXTS.txt`. These files and the inventories
+record earlier collections and may refer to older versions. For a new build, follow
+the [collection instructions](licenses/README.md) and check the resulting inventories
+against both lockfiles.
 Missing/UNDECLARED metadata is disclosed; do not infer a license from a name.
 Some published archives omit their notice files. For the Windows distribution,
 the missing CodeMirror wrapper, alloc-stdlib, defmt-parser, selectors and WebView2

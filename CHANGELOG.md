@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0-alpha.4 (candidate)
+## [0.6.0-alpha.4](https://github.com/styayur/vextessera/releases/tag/v0.6.0-alpha.4) (prerelease, 2026-12-19)
 
 Read the first 32 web favorites through ordered indexes and coordinate library changes across tabs. Verify migration before activation. Coalesce pending workspace edits and preserve a conflicting local draft. Isolate Windows upgrade automation from packaged builds.
 
