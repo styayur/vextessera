@@ -102,7 +102,7 @@ jobs:
           cp "$OUTPUT"/public/index/*.json public/index/
           cp "$OUTPUT"/artifacts/{refresh-pr.md,provider-quality.json,retrieval-benchmark-summary.json,ontology-statistics.json} artifacts/
       - name: Open or update refresh PR only after every gate succeeds
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           token: ${{ github.token }}
           branch: chore/refresh-provider-indexes
