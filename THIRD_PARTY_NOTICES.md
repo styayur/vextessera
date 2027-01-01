@@ -4,6 +4,11 @@ Vextessera application source remains **AGPL-3.0-only**. The desktop bundle iden
 and existing copyright notices are preserved. The complete application license is
 in `LICENSE`, and the corresponding source is available in this repository/tag.
 
+Notice paths under `licenses/` refer to the repository and portable ZIP.
+In the Windows installer layout, look under `licenses/dependencies/` for
+the same files. Keep the supplemental notices with any separately copied
+runtime that uses them.
+
 ## Distributed frontend and native application
 
 - The Linux GTK3 dependency GLib 0.18.5 uses a local **MIT** source backport;
@@ -29,6 +34,8 @@ in `LICENSE`, and the corresponding source is available in this repository/tag.
   and notices in `licenses/rust-build-inventory.json` and the consolidated texts.
   That inventory includes build and platform-specific dependencies as well as
   linked dependencies; it does not imply every crate is shipped on every platform.
+  For ring 0.17.14, see the [once_cell and fiat notices](licenses/supplemental/ring-0.17.14-nested.txt)
+  from subdirectories of the locked crate.
 
 `licenses/npm-inventory.json` records installed production package versions,
 registry origins, integrity fields and notice filenames. `Cargo.lock` records Rust
@@ -61,6 +68,9 @@ Runtime installation is a separate explicit download action.
 - Python dependencies are pinned with source/wheel hashes in
   `src-tauri/runtime/requirements.lock`. Actual installed package metadata and
   license file references are in `licenses/python-runtime-inventory.json`.
+- The mapbox-earcut 2.1.0 Windows CPython 3.11 wheel includes the ISC notice
+  for the Python bindings. The [Mapbox library notice](licenses/supplemental/mapbox-earcut-2.1.0-ISC.txt)
+  comes from the matching source archive. Keep both if you copy the runtime.
 - imageio-ffmpeg 0.6.0's Python wrapper is BSD-2-Clause. Its included FFmpeg binary
   is GPL-licensed and separately governed; the GPL/source/build references shipped
   by the wheel are retained. FFmpeg is copied only into the managed runtime's
